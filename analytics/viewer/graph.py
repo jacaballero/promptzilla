@@ -61,9 +61,9 @@ def render_svg(model: FrequencyGraph, threshold: int) -> bytes:
         raise GraphTooLarge("El grafo es demasiado grande. Acota los filtros o sube el umbral.")
 
     graph = graphviz.Digraph(graph_attr={"rankdir": "LR", "pad": "0.2"})
-    graph.attr("node", shape="box", style="rounded,filled", fillcolor="#eef4fa",
-               color="#58718a", fontname="sans-serif", margin="0.18,0.12")
-    graph.attr("edge", color="#3e5b73", fontname="sans-serif")
+    graph.attr("node", shape="box", style="rounded,filled", fillcolor="#f4edfc",
+               color="#78579b", fontcolor="#231636", fontname="sans-serif", margin="0.18,0.12")
+    graph.attr("edge", color="#644881", fontcolor="#39264f", fontname="sans-serif")
     ids = {node: f"n{i}" for i, node in enumerate(sorted(nodes))}
     for node, dot_id in ids.items():
         graph.node(dot_id, label=_node_label(model.labels[node]))

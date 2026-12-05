@@ -13,10 +13,15 @@
   <a class="skip-link" href="#filters-title">Saltar a los filtros</a>
   <div class="page-shell">
     <header class="page-header">
-      <div>
-        <h1>Visor DFG de Promptzilla</h1>
-        <p class="page-intro">Explora qué acciones se suceden y con qué frecuencia.</p>
+      <div class="brand-lockup">
+        <img class="brand-logo" src="/static/game/promptzilla-lime.png" alt="Promptzilla" width="727" height="415">
+        <span class="brand-divider" aria-hidden="true"></span>
+        <div class="page-heading">
+          <h1>Visor DFG</h1>
+          <p class="page-intro">Análisis de partidas</p>
+        </div>
       </div>
+      <div class="header-scene" aria-hidden="true"></div>
     </header>
 
     <main class="workspace">
@@ -25,40 +30,41 @@
           <h2 id="filters-title" tabindex="-1">Selecciona las partidas</h2>
         </div>
         <form id="filters-form" novalidate>
-          <fieldset class="groups-fieldset" aria-describedby="groups-hint groups-message">
-            <legend>Asignaturas</legend>
-            <p id="groups-hint" class="field-hint">Sin selección se incluyen todas, también las partidas sin asignatura.</p>
-            <div id="groups-list" class="groups-list" aria-busy="true"></div>
-            <p id="groups-message" class="field-message" role="status" aria-live="polite">Cargando asignaturas…</p>
-            <div class="group-actions">
-              <button id="clear-groups" class="text-button" type="button" disabled>Quitar selección</button>
-              <button id="retry-groups" class="text-button" type="button" hidden>Reintentar carga</button>
-            </div>
-          </fieldset>
+          <div class="filter-fields">
+            <fieldset class="groups-fieldset" aria-describedby="groups-hint groups-message">
+              <legend>Asignaturas</legend>
+              <p id="groups-hint" class="field-hint">Sin selección se incluyen todas, también las partidas sin asignatura.</p>
+              <div id="groups-list" class="groups-list" aria-busy="true"></div>
+              <p id="groups-message" class="field-message" role="status" aria-live="polite">Cargando asignaturas…</p>
+              <div class="group-actions">
+                <button id="clear-groups" class="text-button" type="button" disabled>Quitar selección</button>
+                <button id="retry-groups" class="text-button" type="button" hidden>Reintentar carga</button>
+              </div>
+            </fieldset>
 
-          <fieldset class="date-fieldset" aria-describedby="dates-hint timezone-label">
-            <legend>Inicio de la partida</legend>
-            <p id="dates-hint" class="field-hint">Desde incluido, hasta excluido. Deja un campo vacío para no limitar ese extremo.</p>
-            <div class="field">
-              <label for="start-date">Desde</label>
-              <input id="start-date" name="start" type="datetime-local" step="1" aria-describedby="dates-hint timezone-label">
-            </div>
-            <div class="field">
-              <label for="end-date">Hasta</label>
-              <input id="end-date" name="end" type="datetime-local" step="1" aria-describedby="dates-hint timezone-label">
-            </div>
-            <p id="timezone-label" class="timezone-label">Zona horaria del navegador.</p>
-          </fieldset>
+            <fieldset class="date-fieldset" aria-describedby="dates-hint timezone-label">
+              <legend>Inicio de la partida</legend>
+              <p id="dates-hint" class="field-hint">Desde incluido, hasta excluido. Deja un campo vacío para no limitar ese extremo.</p>
+              <div class="field">
+                <label for="start-date">Desde</label>
+                <input id="start-date" name="start" type="datetime-local" step="1" aria-describedby="dates-hint timezone-label">
+              </div>
+              <div class="field">
+                <label for="end-date">Hasta</label>
+                <input id="end-date" name="end" type="datetime-local" step="1" aria-describedby="dates-hint timezone-label">
+              </div>
+              <p id="timezone-label" class="timezone-label">Zona horaria del navegador.</p>
+            </fieldset>
 
-          <div class="threshold-field field">
-            <label for="threshold">Frecuencia mínima</label>
-            <div class="threshold-control">
-              <input id="threshold" name="threshold" type="number" min="1" step="1" value="1" required inputmode="numeric" aria-describedby="threshold-hint">
-              <span aria-hidden="true">apariciones</span>
+            <div class="threshold-field field">
+              <label for="threshold">Frecuencia mínima</label>
+              <div class="threshold-control">
+                <input id="threshold" name="threshold" type="number" min="1" step="1" value="1" required inputmode="numeric" aria-describedby="threshold-hint">
+                <span aria-hidden="true">apariciones</span>
+              </div>
+              <p id="threshold-hint" class="field-hint">Oculta las transiciones menos frecuentes y mantiene los recuentos de las visibles.</p>
             </div>
-            <p id="threshold-hint" class="field-hint">Oculta las transiciones menos frecuentes y mantiene los recuentos de las visibles.</p>
           </div>
-
           <div class="form-actions">
             <button id="generate-button" class="primary-button" type="submit">Generar grafo <span aria-hidden="true">→</span></button>
             <button id="cancel-button" class="secondary-button" type="button" hidden>Cancelar consulta</button>

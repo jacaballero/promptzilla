@@ -98,6 +98,8 @@ services:
     build:
       context: ./analytics
       dockerfile: Dockerfile.viewer
+      additional_contexts:
+        game_assets: ./assets
     profiles: ["viewer"]
     ports:
       - "127.0.0.1:${VIEWER_PORT:-8889}:8000"
