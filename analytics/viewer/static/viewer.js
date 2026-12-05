@@ -20,6 +20,24 @@
   const stateDescription = document.getElementById("state-description");
   const graphImage = document.getElementById("dfg-image");
   const downloadLink = document.getElementById("download-svg");
+  const graphViewport = document.getElementById("graph-viewport");
+  const graphControls = document.getElementById("graph-controls");
+  const zoomOutButton = document.getElementById("zoom-out");
+  const zoomInButton = document.getElementById("zoom-in");
+  const zoomFitButton = document.getElementById("zoom-fit");
+  const zoomActualButton = document.getElementById("zoom-actual");
+  const zoomLevel = document.getElementById("zoom-level");
+  // El SVG permanece aislado como imagen; este div solo organiza el encuadre.
+  const graphCanvas = document.createElement("div");
+  graphCanvas.className = "graph-canvas";
+  graphCanvas.hidden = true;
+  graphImage.before(graphCanvas);
+  graphCanvas.append(graphImage);
+  graphImage.draggable = false;
+  graphViewport.tabIndex = -1;
+  graphViewport.setAttribute("role", "region");
+  graphViewport.setAttribute("aria-label", "Grafo desplazable");
+  graphViewport.setAttribute("aria-describedby", "graph-navigation-hint");
   const initialSummary = summary.textContent;
   const fieldLabels = { groups: "Asignaturas", start: "Desde", end: "Hasta", threshold: "Frecuencia mínima" };
   let graphUrl = null;
@@ -30,6 +48,162 @@
 
   const selectedGroups = () => Array.from(groupsList.querySelectorAll("input:checked"), input => input.value);
 
+  const ZOOM_STEP = 1.35;
+  const MAX_ZOOM = 2;
+  let graphDimensions = null;
+  let graphScale = 1;
+  let fitScale = 1;
+  let fitted = true;
+  let pan = null;
+
+  function endPan() {
+    if (!pan) return;
+    const pointerId = pan.pointerId;
+    pan = null;
+    graphViewport.classList.remove("is-panning");
+    if (graphViewport.hasPointerCapture(pointerId)) graphViewport.releasePointerCapture(pointerId);
+  }
+
+  function resetGraphView() {
+    endPan();
+    graphDimensions = null;
+    graphScale = 1;
+    fitScale = 1;
+    fitted = true;
+    graphViewport.tabIndex = -1;
+    graphCanvas.hidden = true;
+    graphControls.hidden = true;
+    graphViewport.classList.remove("has-graph", "is-pan-enabled");
+    graphImage.style.removeProperty("width");
+    graphImage.style.removeProperty("height");
+    graphViewport.scrollLeft = 0;
+    graphViewport.scrollTop = 0;
+  }
+
+  function measureFit() {
+    const style = getComputedStyle(graphViewport);
+    const horizontalPadding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+    const verticalPadding = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+    // Dos píxeles de margen evitan scrollbars debidos al redondeo del layout.
+    const width = Math.max(1, graphViewport.clientWidth - horizontalPadding - 2);
+    const height = Math.max(1, graphViewport.clientHeight - verticalPadding - 2);
+    fitScale = Math.min(1, width / graphDimensions.width, height / graphDimensions.height);
+  }
+
+  function minimumScale() {
+    // Un grafo enorme puede necesitar menos del 1 % para encajar. La escala
+    // natural sigue siendo accesible directamente mediante el botón 100 %.
+    return Math.min(fitScale, 0.25);
+  }
+
+  function updateGraphControls() {
+    const percentage = new Intl.NumberFormat("es-ES", { maximumFractionDigits: graphScale < 0.1 ? 2 : 0 }).format(graphScale * 100);
+    zoomLevel.textContent = `${percentage} %`;
+    zoomOutButton.disabled = graphScale <= minimumScale() + 1e-10;
+    zoomInButton.disabled = graphScale >= MAX_ZOOM - 1e-10;
+    const scrollable = graphViewport.scrollWidth > graphViewport.clientWidth + 1 || graphViewport.scrollHeight > graphViewport.clientHeight + 1;
+    graphViewport.classList.toggle("is-pan-enabled", scrollable);
+  }
+
+  function setGraphScale(value, keepCenter = true) {
+    if (!graphDimensions) return;
+    endPan();
+    const viewportRect = graphViewport.getBoundingClientRect();
+    const oldImageRect = graphImage.getBoundingClientRect();
+    const centerX = viewportRect.left + graphViewport.clientLeft + graphViewport.clientWidth / 2;
+    const centerY = viewportRect.top + graphViewport.clientTop + graphViewport.clientHeight / 2;
+    const anchorX = oldImageRect.width ? Math.max(0, Math.min(1, (centerX - oldImageRect.left) / oldImageRect.width)) : 0.5;
+    const anchorY = oldImageRect.height ? Math.max(0, Math.min(1, (centerY - oldImageRect.top) / oldImageRect.height)) : 0.5;
+    graphScale = Math.max(minimumScale(), Math.min(MAX_ZOOM, value));
+    graphImage.style.width = `${graphDimensions.width * graphScale}px`;
+    graphImage.style.height = `${graphDimensions.height * graphScale}px`;
+    if (keepCenter) {
+      const imageRect = graphImage.getBoundingClientRect();
+      graphViewport.scrollLeft += imageRect.left + imageRect.width * anchorX - centerX;
+      graphViewport.scrollTop += imageRect.top + imageRect.height * anchorY - centerY;
+    } else {
+      graphViewport.scrollLeft = 0;
+      graphViewport.scrollTop = 0;
+    }
+    updateGraphControls();
+  }
+
+  function fitGraph() {
+    if (!graphDimensions) return;
+    fitted = true;
+    measureFit();
+    setGraphScale(fitScale, false);
+  }
+
+  function zoomGraph(factor) {
+    if (!graphDimensions) return;
+    fitted = false;
+    setGraphScale(graphScale * factor);
+  }
+
+  function showGraphView(width, height) {
+    graphDimensions = { width, height };
+    graphViewport.tabIndex = 0;
+    graphCanvas.hidden = false;
+    graphControls.hidden = false;
+    graphViewport.classList.add("has-graph");
+    fitGraph();
+  }
+
+  zoomOutButton.addEventListener("click", () => zoomGraph(1 / ZOOM_STEP));
+  zoomInButton.addEventListener("click", () => zoomGraph(ZOOM_STEP));
+  zoomFitButton.addEventListener("click", fitGraph);
+  zoomActualButton.addEventListener("click", () => {
+    fitted = false;
+    setGraphScale(1);
+  });
+
+  graphViewport.addEventListener("pointerdown", event => {
+    // Los dedos conservan desplazamiento y gestos nativos del navegador.
+    if (!graphDimensions || event.pointerType === "touch" || event.button !== 0 || !event.isPrimary || !graphViewport.classList.contains("is-pan-enabled")) return;
+    const bounds = graphViewport.getBoundingClientRect();
+    const left = bounds.left + graphViewport.clientLeft;
+    const top = bounds.top + graphViewport.clientTop;
+    // No interceptar el arrastre ni los clics sobre las barras nativas.
+    if (event.clientX < left || event.clientY < top || event.clientX >= left + graphViewport.clientWidth || event.clientY >= top + graphViewport.clientHeight) return;
+    event.preventDefault();
+    graphViewport.focus({ preventScroll: true });
+    pan = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, left: graphViewport.scrollLeft, top: graphViewport.scrollTop };
+    graphViewport.setPointerCapture(event.pointerId);
+    graphViewport.classList.add("is-panning");
+  });
+  graphViewport.addEventListener("pointermove", event => {
+    if (!pan || pan.pointerId !== event.pointerId) return;
+    graphViewport.scrollLeft = pan.left - (event.clientX - pan.x);
+    graphViewport.scrollTop = pan.top - (event.clientY - pan.y);
+  });
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach(type => graphViewport.addEventListener(type, endPan));
+  graphViewport.addEventListener("keydown", event => {
+    if (!graphDimensions || event.ctrlKey || event.metaKey || event.altKey || event.target !== graphViewport) return;
+    const movements = { ArrowLeft: [-70, 0], ArrowRight: [70, 0], ArrowUp: [0, -70], ArrowDown: [0, 70] };
+    if (movements[event.key]) {
+      event.preventDefault();
+      const [left, top] = movements[event.key];
+      graphViewport.scrollBy({ left, top, behavior: "auto" });
+    } else if (event.key === "+" || event.key === "=") {
+      event.preventDefault(); zoomGraph(ZOOM_STEP);
+    } else if (event.key === "-") {
+      event.preventDefault(); zoomGraph(1 / ZOOM_STEP);
+    } else if (event.key === "0") {
+      event.preventDefault(); fitted = false; setGraphScale(1);
+    } else if (event.key.toLowerCase() === "f") {
+      event.preventDefault(); fitGraph();
+    }
+  });
+
+  function resizeGraph() {
+    if (!graphDimensions) return;
+    if (fitted) fitGraph();
+    else { measureFit(); setGraphScale(graphScale); }
+  }
+  if (typeof ResizeObserver === "function") new ResizeObserver(resizeGraph).observe(graphViewport);
+  else window.addEventListener("resize", resizeGraph);
+
   function setBusy(busy) {
     results.setAttribute("aria-busy", String(busy));
     generateButton.disabled = busy;
@@ -37,6 +211,7 @@
   }
 
   function releaseGraph() {
+    resetGraphView();
     graphImage.hidden = true;
     graphImage.removeAttribute("src");
     downloadLink.hidden = true;
@@ -220,6 +395,7 @@
       const image = new Image();
       image.src = pendingUrl;
       await image.decode();
+      if (!(image.naturalWidth > 0) || !(image.naturalHeight > 0)) throw new Error("El grafo recibido no tiene dimensiones válidas.");
       if (version !== graphVersion) return;
       if (controller.signal.aborted) throw new DOMException("Consulta cancelada", "AbortError");
       graphUrl = pendingUrl;
@@ -228,6 +404,7 @@
       graphImage.alt = `Grafo de sucesión directa. ${describeFilters(filters)}.`;
       graphImage.hidden = false;
       placeholder.hidden = true;
+      showGraphView(image.naturalWidth, image.naturalHeight);
       downloadLink.href = graphUrl;
       downloadLink.hidden = false;
       stateSymbol.classList.remove("is-loading");

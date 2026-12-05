@@ -190,3 +190,72 @@ input:invalid:not(:focus) { box-shadow: none; }
   #results .graph-viewport { flex: 1 1 0; height: auto; min-height: 0; max-height: none; }
   .result-placeholder { min-height: 100%; }
 }
+
+/* Navegación del grafo: la imagen SVG continúa aislada del DOM. */
+.graph-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  padding: 13px 28px;
+  border-bottom: 1px solid var(--line, #e0e6dd);
+  background: var(--surface, #fff);
+}
+.zoom-buttons { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+.zoom-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 42px;
+  min-height: 40px;
+  border: 1px solid var(--line, #dce4d8);
+  border-radius: 7px;
+  padding: 7px 12px;
+  color: var(--purple-dark);
+  background: var(--surface, #fff);
+  font: inherit;
+  font-size: .78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.zoom-button:hover:not(:disabled) { background: var(--lavender); }
+.zoom-button:focus-visible { outline: 3px solid #8a42bd; outline-offset: 3px; }
+.zoom-button:disabled { opacity: .4; cursor: default; }
+.zoom-step { font-size: 1.25rem; line-height: 1; padding-left: 9px; padding-right: 9px; }
+.zoom-level { min-width: 68px; text-align: center; font-size: .78rem; font-variant-numeric: tabular-nums; color: var(--muted, #65756e); }
+.zoom-divider { width: 1px; align-self: stretch; margin: 5px 5px; background: var(--line, #e0e6dd); }
+.graph-navigation-hint { margin: 0; max-width: 360px; color: var(--muted, #65756e); font-size: .7rem; line-height: 1.55; }
+.graph-viewport.has-graph {
+  height: clamp(260px, 64vh, 760px);
+  min-height: 0;
+  max-height: 75vh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.graph-viewport.has-graph.is-pan-enabled { cursor: grab; }
+.graph-viewport.has-graph.is-panning { cursor: grabbing; user-select: none; }
+.graph-canvas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: max-content;
+  min-width: 100%;
+  min-height: 100%;
+}
+.graph-canvas .dfg-image {
+  display: block;
+  flex: 0 0 auto;
+  max-width: none;
+  margin: 0;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+@media (max-width: 1000px) { .graph-controls { padding-left: 22px; padding-right: 22px; } }
+@media (max-width: 760px) {
+  .graph-controls { gap: 9px; padding: 12px 18px; }
+  .graph-navigation-hint { max-width: none; }
+  .zoom-button { min-height: 42px; }
+  .zoom-level { min-width: 59px; }
+}

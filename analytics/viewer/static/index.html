@@ -82,6 +82,17 @@
         <p id="result-summary" class="result-summary">Los nodos representan acciones; las flechas, transiciones entre ellas.</p>
         <p id="feedback" class="feedback" role="status" aria-live="polite" aria-atomic="true">Listo para consultar las partidas.</p>
 
+        <div id="graph-controls" class="graph-controls" hidden>
+          <div class="zoom-buttons" role="group" aria-label="Zoom del grafo">
+            <button id="zoom-out" class="zoom-button zoom-step" type="button" aria-label="Reducir el grafo" aria-controls="graph-viewport" title="Reducir">−</button>
+            <output id="zoom-level" class="zoom-level" aria-label="Escala del grafo respecto al tamaño real" aria-live="polite" aria-atomic="true">100 %</output>
+            <button id="zoom-in" class="zoom-button zoom-step" type="button" aria-label="Ampliar el grafo" aria-controls="graph-viewport" title="Ampliar">+</button>
+            <span class="zoom-divider" aria-hidden="true"></span>
+            <button id="zoom-fit" class="zoom-button" type="button" aria-controls="graph-viewport">Ajustar</button>
+            <button id="zoom-actual" class="zoom-button" type="button" aria-label="Mostrar el grafo a tamaño real, 100 por ciento" aria-controls="graph-viewport">100 %</button>
+          </div>
+          <p id="graph-navigation-hint" class="graph-navigation-hint">Arrastra para moverte o enfoca el grafo y usa las flechas. + y − amplían y reducen.</p>
+        </div>
         <div id="graph-viewport" class="graph-viewport">
           <div id="result-placeholder" class="result-placeholder">
             <div id="state-symbol" class="state-symbol" aria-hidden="true"><span></span><span></span><span></span></div>

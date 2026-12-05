@@ -391,6 +391,12 @@ muestran aristas con frecuencia absoluta igual o superior al umbral y sus
 recuentos originales. Las actividades sin aristas en el grafo original se
 pueden ver como nodos aislados.
 
+Cada grafo se encuadra automáticamente al generarse. Usa **−** y **+** para
+cambiar la escala, **Ajustar** para ver el grafo entero y **100 %** para volver
+al tamaño original. Si el grafo supera el espacio visible, arrástralo con el
+ratón, desliza en una pantalla táctil o enfoca el grafo y usa las flechas.
+La descarga conserva el SVG original.
+
 ### Probar el filtro de asignaturas
 
 Usa el LRS local de pruebas y abre una partida por cada asignatura:
