@@ -391,6 +391,30 @@ muestran aristas con frecuencia absoluta igual o superior al umbral y sus
 recuentos originales. Las actividades sin aristas en el grafo original se
 pueden ver como nodos aislados.
 
+### Probar el filtro de asignaturas
+
+Usa el LRS local de pruebas y abre una partida por cada asignatura:
+
+1. Abre [test-visor-a](http://127.0.0.1:8888/?group=test-visor-a&lang=es),
+   pulsa **Empezar** y deja que se cargue la entrada.
+2. Repite con [test-visor-b](http://127.0.0.1:8888/?group=test-visor-b&lang=es)
+   en otra pestaña. Espera unos segundos para que el juego envíe los eventos xAPI.
+3. Recarga [el visor](http://127.0.0.1:8889/). Deja las fechas vacías y el
+   umbral en 1. Genera un grafo con cada grupo por separado y otro con ambos
+   marcados.
+
+Con una sola partida nueva por grupo y el mismo inicio, la transición del
+inicio a la entrada pesa 1 para cada grupo y 2 al seleccionarlos juntos. Con
+umbral 2 solo se conserva en la consulta conjunta. Usa identificadores nuevos
+si ya hay partidas con esos nombres y quieres reproducir esos pesos.
+
+El parámetro `group` etiqueta la asignatura en los eventos del juego. Puede
+usarse un identificador de pruebas con letras ASCII, números, guiones,
+puntos o guiones bajos sin añadirlo a `config.js`. El parámetro `set` permite
+cambiar el conjunto de retos si está habilitado. Basta con iniciar las
+partidas para comprobar el filtro, sin solicitar ayuda al tutor. Evita
+`?debug` porque el visor excluye esas partidas.
+
 Para ejecutar las pruebas sintéticas con PM4Py y Graphviz:
 
 ```bash
