@@ -93,5 +93,20 @@ services:
     volumes:
       - ./analytics/out:/out
 
+  # Visor DFG de solo lectura. Se activa con el perfil viewer.
+  viewer:
+    build:
+      context: ./analytics
+      dockerfile: Dockerfile.viewer
+    profiles: ["viewer"]
+    ports:
+      - "127.0.0.1:${VIEWER_PORT:-8889}:8000"
+    environment:
+      - LRS_ENDPOINT=http://lrs:8080/xapi
+      - LRS_API_KEY=${LRS_API_KEY:?set LRS_API_KEY in .env}
+      - LRS_API_SECRET=${LRS_API_SECRET:?set LRS_API_SECRET in .env}
+    depends_on:
+      - lrs
+
 volumes:
   lrs-pgdata:

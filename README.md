@@ -360,3 +360,40 @@ Games played with `?debug` are skipped unless `--include-debug` is given.
 The `group`, `set` and `set_version` columns tag every event; any other
 context extension also becomes a column, and result extensions become `r_*` columns. Games logged before the `set`
 extension get it from their challenge activity ids (`html` for the oldest ones).
+
+## Visor DFG local
+
+Con Docker y el `.env` local configurado para el LRS, ejecuta desde la raíz:
+
+```bash
+docker compose --profile viewer up --build -d viewer
+```
+
+Abre [el visor](http://127.0.0.1:8889/). El puerto solo escucha en loopback.
+Se puede elegir otro puerto con `VIEWER_PORT` en `.env`. Compose usa el LRS
+local y le pasa sus credenciales únicamente al backend. El visor lee los
+eventos disponibles en ese LRS. La actividad del juego se registra por el
+flujo habitual del juego.
+
+- `GET /api/groups` devuelve `{"groups": [{"id": "...", "label": "..."}]}`.
+- `POST /api/dfg` recibe un JSON como
+  `{"groups": [], "start": null, "end": null, "threshold": 1}`. Devuelve SVG
+  con HTTP 200, HTTP 204 sin partidas y HTTP 422 para filtros inválidos o
+  grafos demasiado grandes. Las fechas, cuando se indican, deben incluir zona
+  horaria, por ejemplo `2026-01-01T10:00:00Z`.
+
+Una selección vacía incluye todas las asignaturas y las partidas sin grupo.
+El primer evento observado determina si la partida está dentro del intervalo
+(inicio inclusivo y fin exclusivo). Se analiza su traza completa, incluidos
+abandonos y eventos posteriores al fin, salvo partidas de depuración o casos
+descartados por incoherencias. Cada actividad combina verbo y objeto. Se
+muestran aristas con frecuencia absoluta igual o superior al umbral y sus
+recuentos originales. Las actividades sin aristas en el grafo original se
+pueden ver como nodos aislados.
+
+Para ejecutar las pruebas sintéticas con PM4Py y Graphviz:
+
+```bash
+docker compose build viewer
+docker compose run --rm --no-deps viewer python -m unittest discover -s tests -v
+```
