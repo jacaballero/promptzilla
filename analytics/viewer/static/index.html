@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Explora las partidas de Promptzilla mediante grafos de sucesión directa.">
+  <title>Visor DFG · Promptzilla</title>
+  <link rel="stylesheet" href="/static/viewer.css">
+  <script src="/static/viewer.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#filters-title">Saltar a los filtros</a>
+  <div class="page-shell">
+    <header class="page-header">
+      <div>
+        <p class="eyebrow">Promptzilla · Process mining</p>
+        <h1>El recorrido de las partidas</h1>
+        <p class="page-intro">Explora qué acciones se suceden y con qué frecuencia.</p>
+      </div>
+      <span class="header-badge">Visor DFG</span>
+    </header>
+
+    <main class="workspace">
+      <aside class="filter-panel" aria-labelledby="filters-title">
+        <div class="panel-heading">
+          <span class="section-number" aria-hidden="true">01</span>
+          <h2 id="filters-title" tabindex="-1">Selecciona las partidas</h2>
+        </div>
+        <form id="filters-form" novalidate>
+          <fieldset class="groups-fieldset" aria-describedby="groups-hint groups-message">
+            <legend>Asignaturas</legend>
+            <p id="groups-hint" class="field-hint">Sin selección se incluyen todas, también las partidas sin asignatura.</p>
+            <div id="groups-list" class="groups-list" aria-busy="true"></div>
+            <p id="groups-message" class="field-message" role="status" aria-live="polite">Cargando asignaturas…</p>
+            <div class="group-actions">
+              <button id="clear-groups" class="text-button" type="button" disabled>Quitar selección</button>
+              <button id="retry-groups" class="text-button" type="button" hidden>Reintentar carga</button>
+            </div>
+          </fieldset>
+
+          <fieldset class="date-fieldset" aria-describedby="dates-hint timezone-label">
+            <legend>Inicio de la partida</legend>
+            <p id="dates-hint" class="field-hint">Desde incluido, hasta excluido. Deja un campo vacío para no limitar ese extremo.</p>
+            <div class="field">
+              <label for="start-date">Desde</label>
+              <input id="start-date" name="start" type="datetime-local" step="1" aria-describedby="dates-hint timezone-label">
+            </div>
+            <div class="field">
+              <label for="end-date">Hasta</label>
+              <input id="end-date" name="end" type="datetime-local" step="1" aria-describedby="dates-hint timezone-label">
+            </div>
+            <p id="timezone-label" class="timezone-label">Zona horaria del navegador.</p>
+          </fieldset>
+
+          <div class="threshold-field field">
+            <label for="threshold">Frecuencia mínima</label>
+            <div class="threshold-control">
+              <input id="threshold" name="threshold" type="number" min="1" step="1" value="1" required inputmode="numeric" aria-describedby="threshold-hint">
+              <span aria-hidden="true">apariciones</span>
+            </div>
+            <p id="threshold-hint" class="field-hint">Oculta las transiciones menos frecuentes y mantiene los recuentos de las visibles.</p>
+          </div>
+
+          <div class="form-actions">
+            <button id="generate-button" class="primary-button" type="submit">Generar grafo <span aria-hidden="true">→</span></button>
+            <button id="cancel-button" class="secondary-button" type="button" hidden>Cancelar consulta</button>
+          </div>
+        </form>
+      </aside>
+
+      <section id="results" class="result-panel" aria-labelledby="results-title" aria-busy="false">
+        <div class="result-header">
+          <div>
+            <p class="eyebrow">02 · Resultado</p>
+            <h2 id="results-title">Grafo de sucesión directa</h2>
+          </div>
+          <a id="download-svg" class="secondary-button download-link" download="promptzilla-dfg.svg" hidden>Descargar SVG <span aria-hidden="true">↗</span></a>
+        </div>
+        <p id="result-summary" class="result-summary">Los nodos representan acciones; las flechas, transiciones entre ellas.</p>
+        <p id="feedback" class="feedback" role="status" aria-live="polite" aria-atomic="true">Listo para consultar las partidas.</p>
+
+        <div id="graph-viewport" class="graph-viewport">
+          <div id="result-placeholder" class="result-placeholder">
+            <div id="state-symbol" class="state-symbol" aria-hidden="true"><span></span><span></span><span></span></div>
+            <h3 id="state-title">Genera tu primer grafo</h3>
+            <p id="state-description">Selecciona los filtros y pulsa «Generar grafo» para explorar las partidas.</p>
+          </div>
+          <img id="dfg-image" class="dfg-image" alt="Grafo de sucesión directa de las partidas seleccionadas" hidden>
+        </div>
+        <div class="result-footer">
+          <span><span class="legend-dot" aria-hidden="true"></span>Los números de las aristas indican sus frecuencias.</span>
+          <span>Se incluyen las partidas abandonadas.</span>
+        </div>
+      </section>
+    </main>
+    <footer class="page-footer">Una partida, una traza. Los filtros seleccionan partidas completas según su inicio.</footer>
+  </div>
+  <noscript><p class="noscript-message">Activa JavaScript para consultar las partidas y mostrar el grafo.</p></noscript>
+</body>
+</html>
