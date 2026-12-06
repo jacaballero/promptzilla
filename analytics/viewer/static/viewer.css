@@ -25,14 +25,6 @@ button:disabled { cursor: default; opacity: .48; }
 :focus-visible { outline: 3px solid #8a42bd; outline-offset: 3px; }
 
 .page-shell { width: 100%; min-height: 100vh; margin: 0 auto; }
-.page-header { position: relative; isolation: isolate; display: flex; align-items: center; min-height: 110px; overflow: hidden; padding: 12px 30px; background: var(--plum-950); border-bottom: 3px solid var(--lime); }
-.brand-lockup { position: relative; z-index: 1; display: flex; align-items: center; min-width: 0; gap: 24px; }
-.brand-logo { display: block; width: 148px; height: auto; flex: 0 0 auto; }
-.brand-divider { width: 1px; height: 45px; background: #79618f; flex: 0 0 auto; }
-.page-heading { min-width: 0; }
-h1 { margin: 0; color: #f6f0ff; font-size: 1.65rem; line-height: 1.15; font-weight: 650; letter-spacing: -.025em; }
-.page-intro { margin: 8px 0 0; color: #d3c4e6; font-size: .79rem; line-height: 1.4; }
-.header-scene { position: absolute; z-index: 0; inset: 0 0 0 42%; background-image: linear-gradient(90deg, #180c29 0%, rgba(24, 12, 41, .7) 27%, rgba(24, 12, 41, .24) 77%), url("/static/game/scene_class_room_night.png"); background-position: center, center 35%; background-size: cover; background-repeat: no-repeat; }
 
 .workspace { display: grid; grid-template-columns: 308px minmax(0, 1fr); align-items: stretch; min-height: calc(100vh - 110px); }
 .filter-panel { min-width: 0; padding: 24px 23px 30px; border-right: 1px solid var(--line); background: var(--lavender); }
@@ -113,9 +105,6 @@ input:invalid:not(:focus) { box-shadow: none; }
 @media (max-width: 1100px) {
   .workspace { grid-template-columns: 286px minmax(0, 1fr); }
   .filter-panel { padding-right: 20px; padding-left: 20px; }
-  .page-header { padding-right: 24px; padding-left: 24px; }
-  .brand-lockup { gap: 20px; }
-  .brand-logo { width: 140px; }
   .result-header { flex-wrap: wrap; gap: 13px; padding-right: 23px; padding-left: 23px; }
   .result-summary { margin-right: 23px; margin-left: 23px; }
   .feedback { padding-right: 23px; padding-left: 20px; }
@@ -138,13 +127,6 @@ input:invalid:not(:focus) { box-shadow: none; }
 }
 
 @media (max-width: 520px) {
-  .page-header { min-height: 92px; padding: 12px 16px; }
-  .brand-lockup { gap: 15px; }
-  .brand-logo { width: 112px; }
-  .brand-divider { height: 37px; }
-  h1 { font-size: 1.3rem; }
-  .page-intro { margin-top: 6px; font-size: .72rem; }
-  .header-scene { left: 45%; opacity: .6; }
   .filter-panel { padding: 20px 18px 24px; }
   #filters-form { grid-template-columns: minmax(0, 1fr); gap: 22px; }
   .groups-list { grid-template-columns: minmax(0, 1fr); max-height: 170px; }
@@ -166,9 +148,7 @@ input:invalid:not(:focus) { box-shadow: none; }
 }
 
 @media (forced-colors: active) {
-  .header-scene { display: none; }
   .primary-button, .secondary-button, input { border: 1px solid ButtonText; }
-  .page-header { border-bottom-color: CanvasText; }
 }
 
 /* En escritorio el botón queda visible y los filtros tienen su propio desplazamiento. */
@@ -291,17 +271,7 @@ input:invalid:not(:focus) { box-shadow: none; }
   .state-symbol .state-node + .state-node::after { border-color: CanvasText; }
 }
 
-/* Entrada breve del aula nocturna y respuesta de los filtros. */
-.page-header .header-scene { overflow: hidden; transform-origin: right center; }
-.masthead-glint {
-  display: none;
-  position: absolute;
-  inset: -35% -15%;
-  pointer-events: none;
-  opacity: 0;
-  background: linear-gradient(112deg, transparent 30%, rgba(196, 243, 75, .2) 47%, rgba(185, 122, 232, .18) 52%, transparent 68%);
-  mix-blend-mode: screen;
-}
+/* Respuesta de los filtros. */
 .filter-panel .group-option { position: relative; }
 .filter-panel .group-option::before {
   content: "";
@@ -321,11 +291,6 @@ input:invalid:not(:focus) { box-shadow: none; }
 .filter-panel .field:focus-within > label { color: var(--purple-dark); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .page-header .header-scene { animation: masthead-scene-settle 1100ms cubic-bezier(.16, 1, .3, 1) 1 both; }
-  .page-header .brand-logo { animation: masthead-logo-arrive 620ms cubic-bezier(.16, 1, .3, 1) 40ms 1 both; }
-  .page-header .brand-divider { animation: masthead-divider-reveal 520ms cubic-bezier(.16, 1, .3, 1) 110ms 1 both; }
-  .page-header .page-heading { animation: masthead-heading-arrive 620ms cubic-bezier(.16, 1, .3, 1) 160ms 1 both; }
-  .masthead-glint { display: block; animation: masthead-window-glint 1350ms cubic-bezier(.25, .6, .3, 1) 220ms 1 both; }
 
   .filter-panel .group-option { transition: transform 180ms cubic-bezier(.2, .8, .2, 1), background-color 160ms ease, box-shadow 160ms ease; }
   .filter-panel .group-option::before { transition: transform 200ms cubic-bezier(.2, .8, .2, 1); }
@@ -351,28 +316,6 @@ input:invalid:not(:focus) { box-shadow: none; }
   .filter-panel .primary-button:active:not(:disabled) > span { transform: translateX(2px); }
 }
 
-@keyframes masthead-scene-settle {
-  from { transform: translateX(12px) scale(1.015); }
-  to { transform: translateX(0) scale(1); }
-}
-@keyframes masthead-logo-arrive {
-  from { opacity: .2; transform: translateY(5px) scale(.97); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-@keyframes masthead-divider-reveal {
-  from { opacity: 0; transform: scaleY(.4); }
-  to { opacity: 1; transform: scaleY(1); }
-}
-@keyframes masthead-heading-arrive {
-  from { opacity: 0; transform: translateX(-8px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-@keyframes masthead-window-glint {
-  0% { opacity: 0; transform: translateX(-95%); }
-  22% { opacity: .85; }
-  68% { opacity: .5; }
-  100% { opacity: 0; transform: translateX(100%); }
-}
 @keyframes filter-checkbox-confirm {
   0% { transform: scale(.86); }
   60% { transform: scale(1.12); }

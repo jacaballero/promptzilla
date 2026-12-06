@@ -1,0 +1,117 @@
+/* Entrada del visor. Solo usa ilustraciones originales de Promptzilla. */
+.product-hero {
+  --hero-ink: #10071e;
+  --hero-plum: #211034;
+  --hero-lime: #c4f34b;
+  --hero-light: #fbf8ff;
+  position: relative;
+  color: var(--hero-light);
+  background: var(--hero-ink);
+}
+.hero-topbar { height: 56px; border-bottom: 1px solid rgba(220, 202, 241, .14); background: #10091b; }
+.hero-topbar-inner { display: flex; align-items: center; justify-content: space-between; gap: 20px; width: min(100%, 1500px); height: 100%; margin: auto; padding: 0 44px; }
+.hero-brand { display: flex; align-items: center; min-width: 0; gap: 16px; }
+.hero-brand img { display: block; width: 84px; height: 48px; object-fit: contain; flex: 0 0 auto; }
+.hero-brand-divider { width: 1px; height: 21px; background: rgba(209, 185, 231, .3); }
+.hero-product-label { color: #e9ddf5; font-size: .73rem; font-weight: 600; letter-spacing: .025em; }
+.hero-scene-panel { position: relative; isolation: isolate; overflow: hidden; border-bottom: 2px solid var(--hero-lime); background: var(--hero-ink); }
+.hero-scene {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  background-image: linear-gradient(90deg, rgba(16, 7, 30, .98) 0%, rgba(19, 8, 34, .94) 27%, rgba(24, 10, 40, .78) 46%, rgba(22, 10, 37, .31) 76%, rgba(16, 7, 30, .52) 100%), url("/static/game/scene_class_room_night.png");
+  background-size: cover;
+  background-position: center, center 43%;
+  background-repeat: no-repeat;
+  transform-origin: 75% center;
+}
+.hero-inner { position: relative; display: flex; align-items: center; width: min(100%, 1500px); height: 310px; margin: auto; padding: 25px 60px; }
+.hero-copy { position: relative; z-index: 2; width: 57%; max-width: 700px; }
+.product-hero h1 { margin: 0; color: var(--hero-light); font-family: "Segoe UI", ui-sans-serif, system-ui, sans-serif; font-size: clamp(2.8rem, 5.3vw, 4.3rem); font-weight: 750; line-height: .96; letter-spacing: -.055em; text-wrap: balance; }
+.product-hero h1 span { display: block; color: var(--hero-lime); }
+.hero-description { max-width: 440px; margin: 17px 0 0; color: #d7c8e6; font-size: .88rem; line-height: 1.65; text-wrap: pretty; }
+.hero-cta { display: inline-flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 42px; margin-top: 21px; padding: 10px 16px; border: 1px solid #d5ff78; border-radius: 6px; background: var(--hero-lime); color: #211034; font-size: .79rem; line-height: 1.3; font-weight: 750; text-decoration: none; box-shadow: 0 5px 22px rgba(139, 188, 39, .13); transition: background-color 140ms ease, border-color 140ms ease; }
+.hero-cta span { font-size: 1.1rem; line-height: 1; }
+.hero-cta:hover { background: #d3ff6a; border-color: #e6ffa9; }
+.hero-cta:active { background: #b5e63c; }
+.hero-cta:focus-visible { outline: 3px solid #fff; outline-offset: 5px; }
+.hero-stage { position: absolute; z-index: 1; inset: 0 1.5% 0 auto; width: 45%; pointer-events: none; }
+.hero-stage::after { content: ""; position: absolute; z-index: -1; left: 50%; bottom: -1px; width: 260px; height: 29px; border-radius: 50%; background: radial-gradient(ellipse, rgba(12, 4, 23, .86), transparent 70%); transform: translateX(-50%); }
+.hero-halo { position: absolute; z-index: -2; left: 50%; top: -34px; width: 415px; height: 360px; border-radius: 50%; background: radial-gradient(ellipse, rgba(160, 82, 231, .43) 0%, rgba(112, 52, 164, .22) 35%, transparent 68%); transform: translateX(-50%); }
+.hero-orbit { position: absolute; z-index: -1; left: 50%; top: 37px; width: 290px; height: 224px; border: 1px solid rgba(196, 243, 75, .2); border-radius: 50%; box-shadow: 0 0 45px rgba(164, 83, 234, .07); transform: translateX(-50%) rotate(-18deg); }
+.hero-orbit::after { content: ""; position: absolute; inset: -18px 22px; border: 1px solid rgba(219, 183, 249, .12); border-radius: 50%; transform: rotate(38deg); }
+.hero-mascot { position: absolute; left: 50%; top: 4px; width: 310px; aspect-ratio: 1; transform: translateX(-50%); }
+.hero-character { position: relative; width: 100%; height: 100%; transform-origin: 50% 85%; filter: drop-shadow(0 13px 15px rgba(11, 3, 21, .5)) drop-shadow(0 0 18px rgba(157, 76, 222, .19)); }
+.hero-frame { position: absolute; display: block; inset: 0; width: 100%; height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
+.hero-frame-1 { opacity: 1; }
+.hero-frame-2, .hero-frame-3 { opacity: 0; }
+
+/* Una llegada y un parpadeo 1→2→3→2→1; nunca un bucle continuo. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-scene { animation: hero-scene-arrive 750ms ease-out 1 both; }
+  .hero-copy { animation: hero-copy-arrive 540ms cubic-bezier(.16, 1, .3, 1) 1 both; }
+  .hero-character { animation: hero-character-arrive 820ms cubic-bezier(.2, .8, .2, 1) 60ms 1 both; }
+  .hero-halo { animation: hero-light-pulse 980ms ease-out 100ms 1 both; }
+  .hero-frame-1 { animation: hero-frame-open 1s steps(1, end) 900ms 1 both; }
+  .hero-frame-2 { animation: hero-frame-half 1s steps(1, end) 900ms 1 both; }
+  .hero-frame-3 { animation: hero-frame-closed 1s steps(1, end) 900ms 1 both; }
+}
+@keyframes hero-scene-arrive { from { opacity: .35; transform: scale(1.035); } to { opacity: 1; transform: scale(1); } }
+@keyframes hero-copy-arrive { from { opacity: .35; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes hero-character-arrive {
+  0% { opacity: 0; transform: translateY(44px) scale(.84) rotate(-5deg); }
+  55% { opacity: 1; transform: translateY(-4px) scale(1.025) rotate(1.5deg); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+}
+@keyframes hero-light-pulse {
+  0% { opacity: 0; scale: .8; }
+  60% { opacity: 1; scale: 1.12; }
+  100% { opacity: 1; scale: 1; }
+}
+@keyframes hero-frame-open { 0% { opacity: 1; } 20% { opacity: 0; } 80%, 100% { opacity: 1; } }
+@keyframes hero-frame-half { 0% { opacity: 0; } 20% { opacity: 1; } 40% { opacity: 0; } 60% { opacity: 1; } 80%, 100% { opacity: 0; } }
+@keyframes hero-frame-closed { 0% { opacity: 0; } 40% { opacity: 1; } 60%, 100% { opacity: 0; } }
+
+@media (max-width: 1100px) {
+  .hero-topbar-inner { padding-inline: 30px; }
+  .hero-inner { padding-inline: 40px; }
+  .hero-description { max-width: 360px; font-size: .85rem; }
+  .hero-stage { right: 0; width: 43%; }
+  .hero-mascot { width: 300px; top: 8px; }
+}
+@media (max-width: 760px) {
+  .hero-topbar { height: 52px; }
+  .hero-topbar-inner { gap: 12px; padding-inline: 22px; }
+  .hero-brand { gap: 12px; }
+  .hero-brand img { width: 77px; height: 44px; }
+  .hero-product-label { font-size: .68rem; }
+  .hero-inner { display: block; height: 350px; padding: 25px 25px; }
+  .hero-copy { width: 100%; max-width: none; }
+  .product-hero h1 { font-size: clamp(2.2rem, 7.2vw, 3.2rem); line-height: .98; }
+  .hero-description { max-width: 47%; margin-top: 17px; font-size: .83rem; line-height: 1.6; }
+  .hero-cta { min-height: 43px; margin-top: 19px; gap: 18px; padding: 10px 13px; font-size: .77rem; }
+  .hero-scene { background-image: linear-gradient(90deg, rgba(16, 7, 30, .98) 0%, rgba(19, 8, 34, .88) 35%, rgba(24, 10, 40, .4) 85%, rgba(16, 7, 30, .6) 100%), url("/static/game/scene_class_room_night.png"); background-position: center, 60% center; }
+  .hero-stage { inset: 0 0 0 auto; width: 100%; }
+  .hero-mascot { top: auto; right: -9px; bottom: -8px; left: auto; width: min(62vw, 285px); transform: none; }
+  .hero-halo { top: auto; right: -35px; bottom: -23px; left: auto; width: 320px; height: 300px; transform: none; }
+  .hero-orbit { top: auto; right: -13px; bottom: 24px; left: auto; width: 220px; height: 170px; transform: rotate(-18deg); }
+  .hero-stage::after { right: -8px; bottom: -8px; left: auto; width: 220px; transform: none; }
+}
+@media (max-width: 430px) {
+  .hero-topbar-inner { padding-inline: 18px; }
+  .hero-inner { padding: 25px 22px; }
+  .product-hero h1 { font-size: clamp(2.15rem, 10vw, 2.6rem); }
+  .hero-mascot { width: 62vw; right: -9px; }
+  .hero-description { max-width: 47%; font-size: .81rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .product-hero *, .product-hero *::before, .product-hero *::after { animation: none !important; transition: none !important; }
+  .hero-frame-1 { opacity: 1; }
+  .hero-frame-2, .hero-frame-3 { opacity: 0; }
+}
+@media (forced-colors: active) {
+  .product-hero, .hero-topbar, .hero-scene-panel { background: Canvas; color: CanvasText; border-color: CanvasText; }
+  .hero-scene, .hero-halo, .hero-orbit, .hero-stage::after { display: none; }
+  .product-hero h1, .product-hero h1 span, .hero-description, .hero-product-label { color: CanvasText; }
+  .hero-cta { border-color: ButtonText; background: ButtonFace; color: ButtonText; box-shadow: none; }
+}

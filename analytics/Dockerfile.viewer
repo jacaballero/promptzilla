@@ -8,7 +8,9 @@ WORKDIR /app
 COPY requirements.txt requirements-viewer.txt ./
 RUN pip install --no-cache-dir -r requirements-viewer.txt
 COPY viewer ./viewer
-COPY --from=game_assets /logos/promptzilla-lime.png /scenes/scene_class_room_night.png ./viewer/static/game/
+COPY --from=game_assets /logos/promptzilla-lime.png /scenes/scene_class_room_night.png \
+    /characters/promptzilla_idle_1.png /characters/promptzilla_idle_2.png \
+    /characters/promptzilla_idle_3.png ./viewer/static/game/
 COPY tests ./tests
 
 USER 10001
