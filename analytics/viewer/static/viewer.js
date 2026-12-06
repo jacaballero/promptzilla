@@ -11,13 +11,14 @@
   const thresholdInput = document.getElementById("threshold");
   const generateButton = document.getElementById("generate-button");
   const cancelButton = document.getElementById("cancel-button");
-  const results = document.getElementById("results");
+
   const summary = document.getElementById("result-summary");
   const feedback = document.getElementById("feedback");
   const placeholder = document.getElementById("result-placeholder");
-  const stateSymbol = document.getElementById("state-symbol");
   const stateTitle = document.getElementById("state-title");
   const stateDescription = document.getElementById("state-description");
+  const emptyAdjustFilters = document.getElementById("empty-adjust-filters");
+  const motionPreference = typeof window.matchMedia === "function" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
   const graphImage = document.getElementById("dfg-image");
   const downloadLink = document.getElementById("download-svg");
   const graphViewport = document.getElementById("graph-viewport");
@@ -72,6 +73,7 @@
     fitted = true;
     graphViewport.tabIndex = -1;
     graphCanvas.hidden = true;
+    graphCanvas.classList.remove("is-entering");
     graphControls.hidden = true;
     graphViewport.classList.remove("has-graph", "is-pan-enabled");
     graphImage.style.removeProperty("width");
@@ -148,7 +150,16 @@
     graphControls.hidden = false;
     graphViewport.classList.add("has-graph");
     fitGraph();
+    // Solo opacidad y después del encuadre: no cambia las medidas del zoom.
+    if (!motionPreference || !motionPreference.matches) graphCanvas.classList.add("is-entering");
   }
+
+  graphCanvas.addEventListener("animationend", event => {
+    if (event.target === graphCanvas && event.animationName === "graph-arrive") graphCanvas.classList.remove("is-entering");
+  });
+  if (motionPreference && typeof motionPreference.addEventListener === "function") motionPreference.addEventListener("change", event => {
+    if (event.matches) graphCanvas.classList.remove("is-entering");
+  });
 
   zoomOutButton.addEventListener("click", () => zoomGraph(1 / ZOOM_STEP));
   zoomInButton.addEventListener("click", () => zoomGraph(ZOOM_STEP));
@@ -205,7 +216,7 @@
   else window.addEventListener("resize", resizeGraph);
 
   function setBusy(busy) {
-    results.setAttribute("aria-busy", String(busy));
+    graphViewport.setAttribute("aria-busy", String(busy));
     generateButton.disabled = busy;
     cancelButton.hidden = !busy;
   }
@@ -221,10 +232,11 @@
   }
 
   function showState(kind, title, description, announcement = description) {
+    placeholder.dataset.state = kind;
+    emptyAdjustFilters.hidden = kind !== "empty";
     placeholder.hidden = false;
     stateTitle.textContent = title;
     stateDescription.textContent = description;
-    stateSymbol.classList.toggle("is-loading", kind === "loading");
     feedback.classList.toggle("is-error", kind === "error");
     feedback.classList.toggle("is-loading", kind === "loading");
     feedback.setAttribute("role", kind === "error" ? "alert" : "status");
@@ -371,7 +383,7 @@
     const timeout = setTimeout(() => { timedOut = true; controller.abort(); }, 90000);
     setBusy(true);
     summary.textContent = describeFilters(filters);
-    showState("loading", "Generando el grafo…", "Estamos preparando el recorrido de las partidas seleccionadas.");
+    showState("loading", "Generando el grafo…", "Estamos preparando el recorrido de las partidas seleccionadas.", "Consulta en curso…");
     try {
       const response = await fetch("/api/dfg", {
         method: "POST",
@@ -383,7 +395,10 @@
       });
       if (version !== graphVersion) return;
       if (response.status === 204) {
-        showState("empty", "No hay partidas para estos filtros", "Prueba con otras fechas o asignaturas para ampliar la consulta.");
+        const description = filters.groups.length || filters.start || filters.end
+          ? "Amplía el intervalo o consulta todas las asignaturas. Después vuelve a generar el grafo."
+          : "Inicia una partida en Promptzilla y vuelve a generar el grafo cuando se registren los eventos.";
+        showState("empty", "No hay partidas para estos filtros", description, "Consulta completada sin partidas.");
         return;
       }
       if (!response.ok) throw await responseError(response);
@@ -407,7 +422,6 @@
       showGraphView(image.naturalWidth, image.naturalHeight);
       downloadLink.href = graphUrl;
       downloadLink.hidden = false;
-      stateSymbol.classList.remove("is-loading");
       feedback.classList.remove("is-loading", "is-error");
       feedback.textContent = "Grafo generado. Las etiquetas conservan las frecuencias originales.";
     } catch (error) {

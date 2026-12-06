@@ -74,7 +74,7 @@
         </form>
       </aside>
 
-      <section id="results" class="result-panel" aria-labelledby="results-title" aria-busy="false">
+      <section id="results" class="result-panel" aria-labelledby="results-title">
         <div class="result-header">
           <div>
             <h2 id="results-title">Grafo de sucesión directa</h2>
@@ -95,11 +95,15 @@
           </div>
           <p id="graph-navigation-hint" class="graph-navigation-hint">Arrastra para moverte o enfoca el grafo y usa las flechas. + y − amplían y reducen.</p>
         </div>
-        <div id="graph-viewport" class="graph-viewport">
-          <div id="result-placeholder" class="result-placeholder">
-            <div id="state-symbol" class="state-symbol" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div id="graph-viewport" class="graph-viewport" aria-busy="false">
+          <div id="result-placeholder" class="result-placeholder" data-state="idle">
+            <div class="state-symbol" aria-hidden="true">
+              <span class="state-node"></span><span class="state-node"></span><span class="state-node"></span>
+              <span class="state-runner"></span>
+            </div>
             <h3 id="state-title">Genera tu primer grafo</h3>
             <p id="state-description">Selecciona los filtros y pulsa «Generar grafo» para explorar las partidas.</p>
+            <a id="empty-adjust-filters" class="secondary-button empty-action" href="#filters-title" hidden>Revisar filtros <span aria-hidden="true">↑</span></a>
           </div>
           <img id="dfg-image" class="dfg-image" alt="Grafo de sucesión directa de las partidas seleccionadas" hidden>
         </div>
