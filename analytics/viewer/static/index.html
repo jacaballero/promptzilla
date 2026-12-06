@@ -50,12 +50,19 @@
       <aside class="filter-panel" aria-labelledby="filters-title">
         <div class="panel-heading">
           <h2 id="filters-title" tabindex="-1">Selecciona las partidas</h2>
+          <button id="reset-filters" class="reset-filters text-button" type="button">Restablecer filtros</button>
         </div>
         <form id="filters-form" novalidate>
           <div class="filter-fields">
             <fieldset class="groups-fieldset" aria-describedby="groups-hint groups-message">
               <legend>Asignaturas</legend>
               <p id="groups-hint" class="field-hint">Sin selección se incluyen todas, también las partidas sin asignatura.</p>
+              <div class="group-search" hidden>
+                <label for="group-search">Buscar asignatura</label>
+                <input id="group-search" type="search" autocomplete="off" placeholder="Nombre o código"
+                  aria-controls="groups-list" aria-describedby="group-search-status">
+                <p id="group-search-status" class="field-message" role="status" aria-live="polite" aria-atomic="true"></p>
+              </div>
               <div id="groups-list" class="groups-list" aria-busy="true"></div>
               <p id="groups-message" class="field-message" role="status" aria-live="polite">Cargando asignaturas…</p>
               <div class="group-actions">

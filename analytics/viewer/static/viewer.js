@@ -7,6 +7,10 @@
   const groupsMessage = document.getElementById("groups-message");
   const clearGroupsButton = document.getElementById("clear-groups");
   const retryGroupsButton = document.getElementById("retry-groups");
+  const groupSearchInput = document.getElementById("group-search");
+  const groupSearchField = groupSearchInput.closest(".group-search");
+  const groupSearchStatus = document.getElementById("group-search-status");
+  const resetFiltersButton = document.getElementById("reset-filters");
   const startInput = document.getElementById("start-date");
   const endInput = document.getElementById("end-date");
   const thresholdInput = document.getElementById("threshold");
@@ -50,6 +54,57 @@
   let groupsVersion = 0;
 
   const selectedGroups = () => Array.from(groupsList.querySelectorAll("input:checked"), input => input.value);
+
+  function querySignature() {
+    // Buscar solo organiza el catálogo: nunca forma parte de la consulta DFG.
+    const threshold = thresholdInput.valueAsNumber;
+    return JSON.stringify({
+      groups: selectedGroups().sort(),
+      start: startInput.value,
+      end: endInput.value,
+      threshold: Number.isFinite(threshold) ? threshold : thresholdInput.value
+    });
+  }
+
+  function normalizeGroupSearch(value) {
+    return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
+  }
+
+  function updateGroupSearch() {
+    const query = normalizeGroupSearch(groupSearchInput.value);
+    const options = groupsList.querySelectorAll(".group-option");
+    groupSearchField.hidden = options.length === 0;
+    let visible = 0;
+    let selectedOutsideSearch = 0;
+    options.forEach(option => {
+      option.hidden = !option.dataset.searchText.includes(query);
+      if (!option.hidden) visible += 1;
+      else if (option.querySelector("input").checked) selectedOutsideSearch += 1;
+    });
+    const unavailable = groupsMessage.classList.contains("is-error") || groupsList.getAttribute("aria-busy") === "true";
+    if (!query || !options.length || unavailable) {
+      groupSearchStatus.textContent = "";
+      return;
+    }
+    let message = visible
+      ? `${visible} de ${options.length} ${options.length === 1 ? "asignatura visible" : "asignaturas visibles"}.`
+      : "No hay asignaturas que coincidan. Prueba otro nombre o código.";
+    if (selectedOutsideSearch) {
+      message += ` ${selectedOutsideSearch} ${selectedOutsideSearch === 1 ? "asignatura seleccionada queda oculta" : "asignaturas seleccionadas quedan ocultas"} y ${selectedOutsideSearch === 1 ? "sigue incluida" : "siguen incluidas"} en la consulta.`;
+    }
+    groupSearchStatus.textContent = message;
+  }
+
+  function resetFilters() {
+    const before = querySignature();
+    form.reset();
+    [startInput, endInput, thresholdInput].forEach(input => input.setCustomValidity(""));
+    updateGroupSelection();
+    // Si solo había texto de búsqueda, conservar el grafo, su zoom y la petición.
+    if (before !== querySignature()) {
+      invalidateGraph("Filtros restablecidos", "Pulsa «Generar grafo» para consultar los filtros iniciales.");
+    }
+  }
 
   const ZOOM_STEP = 1.35;
   const MAX_ZOOM = 2;
@@ -278,9 +333,12 @@
   function updateGroupSelection() {
     const count = selectedGroups().length;
     clearGroupsButton.disabled = count === 0;
-    if (!groupsMessage.classList.contains("is-error")) {
-      groupsMessage.textContent = count ? `${count} ${count === 1 ? "asignatura seleccionada" : "asignaturas seleccionadas"}.` : "Todas las asignaturas, incluidas las partidas sin asignatura.";
+    if (!groupsMessage.classList.contains("is-error") && groupsList.getAttribute("aria-busy") !== "true") {
+      groupsMessage.textContent = !groupsList.querySelector("input")
+        ? "No hay asignaturas registradas. Puedes consultar todas las partidas."
+        : count ? `${count} ${count === 1 ? "asignatura seleccionada" : "asignaturas seleccionadas"}.` : "Todas las asignaturas.";
     }
+    updateGroupSearch();
   }
 
   async function responseError(response) {
@@ -310,6 +368,7 @@
     groupsMessage.classList.remove("is-error");
     groupsMessage.textContent = "Cargando asignaturas…";
     retryGroupsButton.hidden = true;
+    updateGroupSearch();
     try {
       const response = await fetch("/api/groups", { signal: controller.signal, cache: "no-store", credentials: "same-origin" });
       if (!response.ok) throw await responseError(response);
@@ -331,12 +390,11 @@
         input.checked = previousSelection.has(group.id);
         const text = document.createElement("span");
         text.textContent = group.label || group.id;
+        label.dataset.searchText = normalizeGroupSearch(`${group.label || group.id} ${group.id}`);
         label.append(input, text);
         fragment.append(label);
       });
       groupsList.replaceChildren(fragment);
-      updateGroupSelection();
-      if (!uniqueGroups.size) groupsMessage.textContent = "No hay asignaturas registradas. Puedes consultar todas las partidas.";
       if (previousSelection.size && selectedGroups().length !== previousSelection.size) invalidateGraph();
     } catch (error) {
       if (version !== groupsVersion || (error.name === "AbortError" && !timedOut)) return;
@@ -348,6 +406,7 @@
       if (version === groupsVersion) {
         groupsList.setAttribute("aria-busy", "false");
         groupsController = null;
+        updateGroupSelection();
       }
     }
   }
@@ -462,6 +521,10 @@
 
   form.addEventListener("submit", generateGraph);
   form.addEventListener("input", event => {
+    if (event.target === groupSearchInput) {
+      updateGroupSearch();
+      return;
+    }
     if (typeof event.target.setCustomValidity === "function") event.target.setCustomValidity("");
     invalidateGraph();
     updateGroupSelection();
@@ -471,6 +534,14 @@
     updateGroupSelection();
     invalidateGraph();
   });
+  groupSearchInput.addEventListener("search", updateGroupSearch);
+  groupSearchInput.addEventListener("keydown", event => {
+    if (event.key === "Enter" && !event.isComposing) {
+      event.preventDefault();
+      updateGroupSearch();
+    }
+  });
+  resetFiltersButton.addEventListener("click", resetFilters);
   cancelButton.addEventListener("click", () => invalidateGraph("Consulta cancelada", "Puedes ajustar los filtros y generar otro grafo."));
   retryGroupsButton.addEventListener("click", loadGroups);
   window.addEventListener("pagehide", () => {
