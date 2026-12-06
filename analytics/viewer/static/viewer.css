@@ -259,3 +259,91 @@ input:invalid:not(:focus) { box-shadow: none; }
   .zoom-button { min-height: 42px; }
   .zoom-level { min-width: 59px; }
 }
+
+/* Entrada breve del aula nocturna y respuesta de los filtros. */
+.page-header .header-scene { overflow: hidden; transform-origin: right center; }
+.masthead-glint {
+  display: none;
+  position: absolute;
+  inset: -35% -15%;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(112deg, transparent 30%, rgba(196, 243, 75, .2) 47%, rgba(185, 122, 232, .18) 52%, transparent 68%);
+  mix-blend-mode: screen;
+}
+.filter-panel .group-option { position: relative; }
+.filter-panel .group-option::before {
+  content: "";
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  left: 0;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--purple);
+  transform: scaleY(0);
+  transform-origin: center;
+  pointer-events: none;
+}
+.filter-panel .group-option:has(input:checked)::before { transform: scaleY(1); }
+.filter-panel .group-option:has(input:focus-visible) { box-shadow: inset 0 0 0 1px #8a42bd; }
+.filter-panel .field:focus-within > label { color: var(--purple-dark); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .page-header .header-scene { animation: masthead-scene-settle 1100ms cubic-bezier(.16, 1, .3, 1) 1 both; }
+  .page-header .brand-logo { animation: masthead-logo-arrive 620ms cubic-bezier(.16, 1, .3, 1) 40ms 1 both; }
+  .page-header .brand-divider { animation: masthead-divider-reveal 520ms cubic-bezier(.16, 1, .3, 1) 110ms 1 both; }
+  .page-header .page-heading { animation: masthead-heading-arrive 620ms cubic-bezier(.16, 1, .3, 1) 160ms 1 both; }
+  .masthead-glint { display: block; animation: masthead-window-glint 1350ms cubic-bezier(.25, .6, .3, 1) 220ms 1 both; }
+
+  .filter-panel .group-option { transition: transform 180ms cubic-bezier(.2, .8, .2, 1), background-color 160ms ease, box-shadow 160ms ease; }
+  .filter-panel .group-option::before { transition: transform 200ms cubic-bezier(.2, .8, .2, 1); }
+  .filter-panel .group-option:has(input:checked) { transform: translateX(2px); }
+  .filter-panel .group-option:has(input:checked) input { animation: filter-checkbox-confirm 220ms cubic-bezier(.2, .8, .2, 1) 1; }
+  .filter-panel .field > label { transition: transform 160ms cubic-bezier(.2, .8, .2, 1), color 160ms ease; }
+  .filter-panel .field:focus-within > label { transform: translateX(3px); }
+  .filter-panel input[type="datetime-local"], .filter-panel input[type="number"] { transition: transform 160ms ease, border-color 160ms ease; }
+  .filter-panel input[type="datetime-local"]:focus-visible, .filter-panel input[type="number"]:focus-visible { transform: translateY(-1px); }
+  .filter-panel .primary-button, .filter-panel .secondary-button, .filter-panel .text-button { transition: transform 140ms cubic-bezier(.2, .8, .2, 1), background-color 140ms ease, border-color 140ms ease; }
+  .filter-panel .primary-button > span { display: inline-block; transition: transform 180ms cubic-bezier(.2, .8, .2, 1); }
+  .filter-panel .primary-button:focus-visible:not(:disabled), .filter-panel .secondary-button:focus-visible:not(:disabled) { transform: translateY(-1px); }
+  .filter-panel .primary-button:focus-visible:not(:disabled) > span { transform: translateX(4px); }
+  .filter-panel button:active:not(:disabled) { transform: translateY(1px); }
+  .filter-panel .primary-button:active:not(:disabled) > span { transform: translateX(2px); }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .filter-panel .primary-button:hover:not(:disabled), .filter-panel .secondary-button:hover:not(:disabled) { transform: translateY(-2px); }
+  .filter-panel .primary-button:hover:not(:disabled) > span { transform: translateX(4px); }
+  .filter-panel .text-button:hover:not(:disabled) { transform: translateX(2px); }
+  .filter-panel button:active:not(:disabled) { transform: translateY(1px); }
+  .filter-panel .primary-button:active:not(:disabled) > span { transform: translateX(2px); }
+}
+
+@keyframes masthead-scene-settle {
+  from { transform: translateX(12px) scale(1.015); }
+  to { transform: translateX(0) scale(1); }
+}
+@keyframes masthead-logo-arrive {
+  from { opacity: .2; transform: translateY(5px) scale(.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes masthead-divider-reveal {
+  from { opacity: 0; transform: scaleY(.4); }
+  to { opacity: 1; transform: scaleY(1); }
+}
+@keyframes masthead-heading-arrive {
+  from { opacity: 0; transform: translateX(-8px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes masthead-window-glint {
+  0% { opacity: 0; transform: translateX(-95%); }
+  22% { opacity: .85; }
+  68% { opacity: .5; }
+  100% { opacity: 0; transform: translateX(100%); }
+}
+@keyframes filter-checkbox-confirm {
+  0% { transform: scale(.86); }
+  60% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
