@@ -397,6 +397,12 @@ al tamaño original. Si el grafo supera el espacio visible, arrástralo con el
 ratón, desliza en una pantalla táctil o enfoca el grafo y usa las flechas.
 La descarga conserva el SVG original.
 
+En pantallas estrechas, al generar un grafo el visor acerca el resultado
+cuando queda más abajo. Puedes cancelar mientras la consulta está en curso.
+Si no hay partidas, **Revisar filtros** vuelve al formulario. La cabecera,
+la espera y la aparición del grafo respetan la preferencia del dispositivo
+de reducir el movimiento.
+
 ### Probar el filtro de asignaturas
 
 Usa el LRS local de pruebas y abre una partida por cada asignatura:
