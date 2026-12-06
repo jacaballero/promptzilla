@@ -2,6 +2,7 @@
 
 (() => {
   const form = document.getElementById("filters-form");
+  const formActions = form.querySelector(".form-actions");
   const groupsList = document.getElementById("groups-list");
   const groupsMessage = document.getElementById("groups-message");
   const clearGroupsButton = document.getElementById("clear-groups");
@@ -19,6 +20,7 @@
   const stateDescription = document.getElementById("state-description");
   const emptyAdjustFilters = document.getElementById("empty-adjust-filters");
   const motionPreference = typeof window.matchMedia === "function" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  const stackedLayout = typeof window.matchMedia === "function" ? window.matchMedia("(max-width: 800px)") : null;
   const graphImage = document.getElementById("dfg-image");
   const downloadLink = document.getElementById("download-svg");
   const graphViewport = document.getElementById("graph-viewport");
@@ -216,9 +218,28 @@
   else window.addEventListener("resize", resizeGraph);
 
   function setBusy(busy) {
+    const currentAction = busy ? generateButton : cancelButton;
+    const keepFocus = document.activeElement === currentAction;
     graphViewport.setAttribute("aria-busy", String(busy));
     generateButton.disabled = busy;
     cancelButton.hidden = !busy;
+    if (keepFocus) {
+      const nextAction = busy ? cancelButton : generateButton;
+      nextAction.focus({ preventScroll: true });
+    }
+  }
+
+  function revealResultOnMobile() {
+    if (!stackedLayout?.matches) return;
+    const viewportHeight = document.documentElement.clientHeight;
+    const graphTop = graphViewport.getBoundingClientRect().top;
+    if (graphTop + Math.min(140, viewportHeight / 3) <= viewportHeight) return;
+    // Alinea las acciones para que Cancelar quede disponible durante la consulta.
+    formActions.scrollIntoView({
+      block: "start",
+      inline: "nearest",
+      behavior: motionPreference?.matches ? "auto" : "smooth"
+    });
   }
 
   function releaseGraph() {
@@ -384,6 +405,7 @@
     setBusy(true);
     summary.textContent = describeFilters(filters);
     showState("loading", "Generando el grafo…", "Estamos preparando el recorrido de las partidas seleccionadas.", "Consulta en curso…");
+    revealResultOnMobile();
     try {
       const response = await fetch("/api/dfg", {
         method: "POST",

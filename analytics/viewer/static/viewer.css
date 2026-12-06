@@ -131,7 +131,7 @@ input:invalid:not(:focus) { box-shadow: none; }
   .groups-fieldset { grid-column: 1 / -1; }
   .groups-list { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); max-height: 160px; }
   .date-fieldset, .threshold-field { margin-top: 0; padding-top: 0; border-top: 0; }
-  .form-actions { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; margin-top: 0; }
+  .form-actions { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; margin-top: 0; scroll-margin-block-start: 12px; }
   .primary-button { min-width: 220px; }
   .graph-viewport { height: 65vh; min-height: 400px; }
   .result-placeholder { min-height: 340px; }
