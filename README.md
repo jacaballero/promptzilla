@@ -382,6 +382,11 @@ flujo habitual del juego.
   grafos demasiado grandes. Las fechas, cuando se indican, deben incluir zona
   horaria, por ejemplo `2026-01-01T10:00:00Z`.
 
+Desde la portada, pulsa **Elegir filtros** para ir al formulario. Puedes
+buscar asignaturas por nombre o código y seleccionar varias. Las asignaturas
+marcadas se incluyen aunque queden fuera de la búsqueda. Usa
+**Restablecer filtros** para volver a la consulta inicial.
+
 Una selección vacía incluye todas las asignaturas y las partidas sin grupo.
 El primer evento observado determina si la partida está dentro del intervalo
 (inicio inclusivo y fin exclusivo). Se analiza su traza completa, incluidos
@@ -395,13 +400,15 @@ Cada grafo se encuadra automáticamente al generarse. Usa **−** y **+** para
 cambiar la escala, **Ajustar** para ver el grafo entero y **100 %** para volver
 al tamaño original. Si el grafo supera el espacio visible, arrástralo con el
 ratón, desliza en una pantalla táctil o enfoca el grafo y usa las flechas.
+Usa **Ampliar vista** para que el grafo ocupe toda la ventana del visor.
+**Cerrar vista** o **Esc** te devuelve al área de trabajo.
 La descarga conserva el SVG original.
 
 En pantallas estrechas, al generar un grafo el visor acerca el resultado
 cuando queda más abajo. Puedes cancelar mientras la consulta está en curso.
-Si no hay partidas, **Revisar filtros** vuelve al formulario. La cabecera,
-la espera y la aparición del grafo respetan la preferencia del dispositivo
-de reducir el movimiento.
+Si no hay partidas, **Revisar filtros** vuelve al formulario. La entrada
+del personaje, la espera y la aparición del grafo respetan la preferencia
+del dispositivo de reducir el movimiento.
 
 ### Probar el filtro de asignaturas
 
