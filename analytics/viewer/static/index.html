@@ -49,7 +49,7 @@
     <main class="workspace">
       <aside class="filter-panel" aria-labelledby="filters-title">
         <div class="panel-heading">
-          <h2 id="filters-title" tabindex="-1">Selecciona las partidas</h2>
+          <h2 id="filters-title" tabindex="-1">Filtros</h2>
           <button id="reset-filters" class="reset-filters text-button" type="button">Restablecer filtros</button>
         </div>
         <form id="filters-form" novalidate>
@@ -73,7 +73,7 @@
 
             <fieldset class="date-fieldset" aria-describedby="dates-hint timezone-label">
               <legend>Inicio de la partida</legend>
-              <p id="dates-hint" class="field-hint">Desde incluido, hasta excluido. Deja un campo vacío para no limitar ese extremo.</p>
+              <p id="dates-hint" class="field-hint">Desde es inclusivo y hasta es exclusivo. Puedes dejar ambos campos vacíos.</p>
               <div class="field">
                 <label for="start-date">Desde</label>
                 <input id="start-date" name="start" type="datetime-local" step="1" aria-describedby="dates-hint timezone-label">
@@ -104,11 +104,11 @@
       <section id="results" class="result-panel" aria-labelledby="results-title">
         <div class="result-header">
           <div>
-            <h2 id="results-title">Grafo de sucesión directa</h2>
+            <h2 id="results-title">Mapa de recorridos</h2>
           </div>
           <a id="download-svg" class="secondary-button download-link" download="promptzilla-dfg.svg" hidden>Descargar SVG <span aria-hidden="true">↗</span></a>
         </div>
-        <p id="result-summary" class="result-summary">Los nodos representan acciones; las flechas, transiciones entre ellas.</p>
+        <p id="result-summary" class="result-summary">Los nodos son acciones y las flechas conectan acciones consecutivas.</p>
         <p id="feedback" class="feedback" role="status" aria-live="polite" aria-atomic="true">Listo para consultar las partidas.</p>
 
         <div id="graph-controls" class="graph-controls" hidden>
@@ -131,8 +131,8 @@
               <span class="state-node"></span><span class="state-node"></span><span class="state-node"></span>
               <span class="state-runner"></span>
             </div>
-            <h3 id="state-title">Genera tu primer grafo</h3>
-            <p id="state-description">Selecciona los filtros y pulsa «Generar grafo» para explorar las partidas.</p>
+            <h3 id="state-title">Genera un mapa de las partidas</h3>
+            <p id="state-description">Pulsa «Generar grafo» para ver todas las partidas o aplica filtros para centrar la consulta.</p>
             <a id="empty-adjust-filters" class="secondary-button empty-action" href="#filters-title" hidden>Revisar filtros <span aria-hidden="true">↑</span></a>
           </div>
           <img id="dfg-image" class="dfg-image" alt="Grafo de sucesión directa de las partidas seleccionadas" hidden>
