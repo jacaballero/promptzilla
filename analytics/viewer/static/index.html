@@ -121,6 +121,9 @@
             <button id="zoom-actual" class="zoom-button" type="button" aria-label="Mostrar el grafo a tamaño real, 100 por ciento" aria-controls="graph-viewport">100 %</button>
           </div>
           <p id="graph-navigation-hint" class="graph-navigation-hint">Arrastra para moverte o enfoca el grafo y usa las flechas. + y − amplían y reducen.</p>
+          <button id="fullscreen-graph" class="secondary-button graph-fullscreen" type="button" aria-controls="graph-dialog" aria-expanded="false" hidden>
+            <span class="graph-fullscreen-symbol" aria-hidden="true">⛶</span> <span id="fullscreen-label">Ampliar vista</span>
+          </button>
         </div>
         <div id="graph-viewport" class="graph-viewport" aria-busy="false">
           <div id="result-placeholder" class="result-placeholder" data-state="idle">
@@ -139,6 +142,7 @@
           <span>Se incluyen las partidas abandonadas.</span>
         </div>
       </section>
+      <dialog id="graph-dialog" class="graph-dialog" aria-labelledby="results-title"></dialog>
     </main>
   </div>
   <noscript><p class="noscript-message">Activa JavaScript para consultar las partidas y mostrar el grafo.</p></noscript>

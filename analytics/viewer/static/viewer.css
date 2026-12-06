@@ -330,3 +330,38 @@ input:invalid:not(:focus) { box-shadow: none; }
 .group-search input:focus { border-color: var(--purple); }
 .group-search .field-message:empty { margin: 0; }
 .panel-heading .reset-filters { flex: 0 0 auto; margin-inline-start: auto; min-height: 34px; padding: 4px 0; text-decoration-thickness: 1px; }
+
+/* Vista ampliada del grafo. El diálogo ocupa el área visible del visor. */
+.graph-fullscreen { flex: 0 0 auto; margin-inline-start: auto; }
+.graph-fullscreen[aria-expanded="true"] { border-color: var(--purple); background: var(--lavender); }
+.graph-fullscreen-symbol { font-size: 1.08rem; line-height: 1; }
+
+body:has(.graph-dialog[open]) { overflow: hidden; }
+.graph-dialog {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: #fff;
+}
+.graph-dialog #results {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  overflow: auto;
+  border: 0;
+  border-radius: 0;
+}
+.graph-dialog #results .graph-viewport {
+  flex: 1 1 0;
+  height: auto;
+  min-height: min(230px, 42vh);
+  max-height: none;
+}
+.graph-dialog::backdrop { background: var(--plum-950); }

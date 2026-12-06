@@ -29,6 +29,10 @@
   const downloadLink = document.getElementById("download-svg");
   const graphViewport = document.getElementById("graph-viewport");
   const graphControls = document.getElementById("graph-controls");
+  const resultPanel = document.getElementById("results");
+  const fullscreenButton = document.getElementById("fullscreen-graph");
+  const fullscreenLabel = document.getElementById("fullscreen-label");
+  const graphDialog = document.getElementById("graph-dialog");
   const zoomOutButton = document.getElementById("zoom-out");
   const zoomInButton = document.getElementById("zoom-in");
   const zoomFitButton = document.getElementById("zoom-fit");
@@ -123,6 +127,7 @@
   }
 
   function resetGraphView() {
+    if (graphDialog.open) graphDialog.close();
     endPan();
     graphDimensions = null;
     graphScale = 1;
@@ -271,6 +276,30 @@
   }
   if (typeof ResizeObserver === "function") new ResizeObserver(resizeGraph).observe(graphViewport);
   else window.addEventListener("resize", resizeGraph);
+
+
+  if (typeof graphDialog.showModal === "function") {
+    fullscreenButton.hidden = false;
+    fullscreenButton.addEventListener("click", () => {
+      if (graphDialog.open) {
+        graphDialog.close();
+        return;
+      }
+      graphDialog.append(resultPanel);
+      graphDialog.showModal();
+      fullscreenButton.setAttribute("aria-expanded", "true");
+      fullscreenLabel.textContent = "Cerrar vista";
+      fullscreenButton.focus({ preventScroll: true });
+      resizeGraph();
+    });
+    graphDialog.addEventListener("close", () => {
+      graphDialog.before(resultPanel);
+      fullscreenButton.setAttribute("aria-expanded", "false");
+      fullscreenLabel.textContent = "Ampliar vista";
+      if (!graphControls.hidden) fullscreenButton.focus({ preventScroll: true });
+      resizeGraph();
+    });
+  }
 
   function setBusy(busy) {
     const currentAction = busy ? generateButton : cancelButton;
