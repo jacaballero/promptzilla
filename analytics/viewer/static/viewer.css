@@ -309,3 +309,31 @@ body:has(.graph-dialog[open]) { overflow: hidden; }
 .result-group-label { margin: 0 0 8px; color: #56336b; font-size: .82rem; font-weight: 650; overflow-wrap: anywhere; }
 @media (max-width: 1100px) { .result-statistics-host { margin-inline: 22px; } .result-statistics { gap: 10px 20px; } }
 @media (max-width: 520px) { .result-statistics-host { margin-inline: 20px; } .result-statistics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; } }
+
+/* Vistas alternativas: la tabla ocupa el espacio del mapa, sin apilarlo. */
+.normal-result-views { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; }
+.result-tabs { display: flex; gap: 20px; flex: 0 0 auto; padding: 0 26px; border-bottom: 1px solid var(--workspace-divider, #ebe3f1); }
+.result-tab { position: relative; padding: 11px 2px 12px; border: 0; background: none; color: #766380; font: inherit; font-size: .82rem; font-weight: 600; }
+.result-tab[aria-selected="true"] { color: #4b1f70; }
+.result-tab[aria-selected="true"]::after { content: ""; position: absolute; inset: auto 0 -1px; height: 3px; border-radius: 2px 2px 0 0; background: var(--purple, #6c2b9c); }
+.result-view-panel { flex: 1 1 0; min-height: 0; }
+.result-graph-panel { display: flex; flex-direction: column; overflow: hidden; }
+.transitions-panel { padding: 18px 26px; overflow: hidden; background: #fff; }
+.transition-details { display: flex; flex-direction: column; min-height: 0; height: 100%; }
+.transition-toolbar { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 12px; flex: 0 0 auto; }
+.transition-csv { flex: 0 0 auto; }
+.transition-help { flex: 0 0 auto; margin: 11px 0 14px; color: #71617e; font-size: .75rem; line-height: 1.65; }
+.transition-table-scroll { flex: 1 1 auto; min-height: 0; max-height: 520px; overflow: auto; overscroll-behavior: contain; border: 1px solid #e0d5e9; border-radius: 7px; }
+.transition-table { width: 100%; border-collapse: separate; border-spacing: 0; text-align: left; font-size: .79rem; line-height: 1.6; }
+.transition-table caption { padding: 11px 13px; text-align: left; color: #4f2d65; font-size: .8rem; font-weight: 650; }
+.transition-table th { position: sticky; top: 0; z-index: 1; background: #f3ecf8; color: #4c315e; font-weight: 650; }
+.transition-table th, .transition-table td { min-width: 150px; padding: 10px 13px; border-bottom: 1px solid #eee6f4; vertical-align: top; overflow-wrap: anywhere; }
+.transition-table tbody tr:last-child td { border-bottom: 0; }
+.transition-table tbody tr:hover { background: #faf6fd; }
+.transition-table .transition-number { min-width: 95px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.transition-empty { margin: auto; padding: 30px 16px; color: #71617e; font-size: .85rem; text-align: center; }
+@media (max-width: 1100px) { .result-tabs { padding-inline: 22px; } .transitions-panel { padding-inline: 22px; } }
+@media (max-width: 800px) { .normal-result-views, .result-view-panel { flex: 0 0 auto; } .transitions-panel { height: clamp(340px, 56dvh, 640px); } }
+@media (max-width: 520px) { .result-tabs { padding-inline: 20px; } .transitions-panel { padding: 16px 20px; } .transition-toolbar .secondary-button { min-height: 42px; } }
+.graph-dialog .normal-result-views, .graph-dialog .result-view-panel { flex: 1 1 0; min-height: 0; }
+.graph-dialog .transitions-panel { height: auto; }

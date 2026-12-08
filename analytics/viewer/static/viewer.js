@@ -1,6 +1,6 @@
 "use strict";
 
-import { parseResultPayload, renderSummary, resultStatus } from "./results-view.js";
+import { parseResultPayload, renderSummary, renderTransitions, resultStatus } from "./results-view.js";
 
 (() => {
   const form = document.getElementById("filters-form");
@@ -21,6 +21,13 @@ import { parseResultPayload, renderSummary, resultStatus } from "./results-view.
 
   const summary = document.getElementById("result-summary");
   const statistics = document.getElementById("result-statistics");
+  const normalResultViews = document.getElementById("normal-result-views");
+  const resultTabs = document.getElementById("result-tabs");
+  const graphTab = document.getElementById("graph-tab");
+  const transitionsTab = document.getElementById("transitions-tab");
+  const graphTabPanel = document.getElementById("graph-tab-panel");
+  const transitionsTabPanel = document.getElementById("transitions-tab-panel");
+  let transitionView = null;
   const feedback = document.getElementById("feedback");
   const placeholder = document.getElementById("result-placeholder");
   const stateTitle = document.getElementById("state-title");
@@ -196,7 +203,7 @@ import { parseResultPayload, renderSummary, resultStatus } from "./results-view.
   }
 
   function fitGraph() {
-    if (!graphDimensions) return;
+    if (!graphDimensions || graphTabPanel.hidden) return;
     fitted = true;
     measureFit();
     setGraphScale(fitScale, false);
@@ -273,7 +280,7 @@ import { parseResultPayload, renderSummary, resultStatus } from "./results-view.
   });
 
   function resizeGraph() {
-    if (!graphDimensions) return;
+    if (!graphDimensions || graphTabPanel.hidden) return;
     if (fitted) fitGraph();
     else { measureFit(); setGraphScale(graphScale); }
   }
@@ -299,7 +306,7 @@ import { parseResultPayload, renderSummary, resultStatus } from "./results-view.
       graphDialog.before(resultPanel);
       fullscreenButton.setAttribute("aria-expanded", "false");
       fullscreenLabel.textContent = "Ampliar vista";
-      if (!graphControls.hidden) fullscreenButton.focus({ preventScroll: true });
+      if (!graphControls.hidden) (graphTabPanel.hidden ? transitionsTab : fullscreenButton).focus({ preventScroll: true });
       resizeGraph();
     });
   }
@@ -329,8 +336,42 @@ import { parseResultPayload, renderSummary, resultStatus } from "./results-view.
     });
   }
 
+  function setResultTab(name, { focus = false } = {}) {
+    const table = name === "transitions";
+    graphTabPanel.hidden = table;
+    transitionsTabPanel.hidden = !table;
+    graphTab.setAttribute("aria-selected", String(!table));
+    transitionsTab.setAttribute("aria-selected", String(table));
+    graphTab.tabIndex = table ? -1 : 0;
+    transitionsTab.tabIndex = table ? 0 : -1;
+    if (focus) (table ? transitionsTab : graphTab).focus({ preventScroll: true });
+    if (!table) requestAnimationFrame(resizeGraph);
+  }
+
+  [graphTab, transitionsTab].forEach((tab, index, tabs) => {
+    tab.addEventListener("click", () => setResultTab(index ? "transitions" : "graph"));
+    tab.addEventListener("keydown", event => {
+      if (!new Set(["ArrowLeft", "ArrowRight", "Home", "End"]).has(event.key)) return;
+      event.preventDefault();
+      const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : (index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+      setResultTab(next ? "transitions" : "graph", { focus: true });
+    });
+  });
+
+  function resetResultDetails() {
+    const keepFocus = transitionsTabPanel.contains(document.activeElement) || resultTabs.contains(document.activeElement);
+    transitionView?.destroy();
+    transitionView = null;
+    transitionsTabPanel.replaceChildren();
+    setResultTab("graph");
+    resultTabs.hidden = true;
+    normalResultViews.hidden = false;
+    if (keepFocus) generateButton.focus({ preventScroll: true });
+  }
+
   function releaseGraph() {
     resetGraphView();
+    resetResultDetails();
     statistics.hidden = true;
     statistics.replaceChildren();
     graphImage.hidden = true;
@@ -525,6 +566,7 @@ import { parseResultPayload, renderSummary, resultStatus } from "./results-view.
       const status = resultStatus(result);
       renderSummary(statistics, result.summary);
       statistics.hidden = false;
+      transitionView = renderTransitions(transitionsTabPanel, result.transitions, result.summary);
       if (status.kind === "empty") {
         const description = filters.groups.length || filters.start || filters.end
           ? status.description
@@ -547,6 +589,7 @@ import { parseResultPayload, renderSummary, resultStatus } from "./results-view.
       graphImage.alt = `Grafo de sucesión directa. ${describeFilters(filters)}.`;
       graphImage.hidden = false;
       placeholder.hidden = true;
+      resultTabs.hidden = false;
       showGraphView(image.naturalWidth, image.naturalHeight);
       downloadLink.href = graphUrl;
       downloadLink.hidden = false;

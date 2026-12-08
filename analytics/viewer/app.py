@@ -14,7 +14,7 @@ from pydantic import (AwareDatetime, BaseModel, ConfigDict, Field, StrictInt,
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .graph import (GraphRenderError, GraphTooLarge, discover_graph, render_filtered_svg,
-                    render_svg, summarize_graph, visible_edges)
+                    render_svg, summarize_graph, transition_table, visible_edges)
 from .lrs import LRSClient, LRSError
 from .traces import build_traces, group_catalog, select_traces
 
@@ -61,6 +61,7 @@ def _graph_result(traces, threshold, group=None):
         "group": group,
         "summary": summarize_graph(traces, model, visible),
         "svg": render_filtered_svg(model, visible).decode("utf-8") if traces else None,
+        "transitions": transition_table(traces, model, visible),
     }
 
 

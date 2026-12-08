@@ -184,6 +184,47 @@ class AnalysisAPITests(unittest.TestCase):
         with patch("viewer.app.render_filtered_svg", side_effect=GraphRenderError("Error seguro de renderizado.")):
             self.assertEqual(self.request({})[0], 503)
 
+    def test_table_distinguishes_occurrences_from_cases_and_has_stable_ties(self):
+        self.__class__.statements = (game(1, "a", "ABAB") + game(2, "a", "AB")
+                                    + game(3, "a", "ACB"))
+        result = self.result({"groups": ["a"], "threshold": 1})
+        expected = [
+            {"source": "Acceder A", "target": "Acceder B", "frequency": 3, "cases": 2},
+            {"source": "Acceder A", "target": "Acceder C", "frequency": 1, "cases": 1},
+            {"source": "Acceder B", "target": "Acceder A", "frequency": 1, "cases": 1},
+            {"source": "Acceder C", "target": "Acceder B", "frequency": 1, "cases": 1},
+        ]
+        self.assertEqual(result["transitions"], expected)
+        self.assertEqual(result["summary"]["cases"], 3)
+        self.assertEqual(result["transitions"][0]["cases"] / result["summary"]["cases"], 2 / 3)
+        self.assertEqual(edge_frequencies(result["svg"]), [1, 1, 1, 3])
+        self.__class__.statements.reverse()
+        self.assertEqual(self.result({"groups": ["a"]})["transitions"], expected)
+
+    def test_table_and_svg_share_inclusive_threshold_without_changing_weights(self):
+        self.__class__.statements = game(1, "a", "ABAB") + game(2, "a", "AB")
+        result = self.result({"groups": ["a"], "threshold": 3})
+        self.assertEqual(result["transitions"], [
+            {"source": "Acceder A", "target": "Acceder B", "frequency": 3, "cases": 2},
+        ])
+        self.assertEqual(result["summary"]["total_transitions"], 2)
+        self.assertEqual(result["summary"]["visible_transitions"], 1)
+        self.assertEqual(edge_frequencies(result["svg"]), [3])
+        hidden = self.result({"groups": ["a"], "threshold": 4})
+        self.assertEqual(hidden["transitions"], [])
+        self.assertEqual(hidden["summary"], {**result["summary"], "visible_transitions": 0})
+        self.assertEqual(edge_frequencies(hidden["svg"]), [])
+
+    def test_table_empty_for_no_cases_and_cases_without_transitions(self):
+        result = self.result({})
+        self.assertEqual(result["transitions"], [])
+        self.assertIsNone(result["svg"])
+        self.__class__.statements = game(1, "a", "Z")
+        result = self.result({})
+        self.assertEqual(result["transitions"], [])
+        self.assertEqual(result["summary"]["cases"], 1)
+        self.assertIsInstance(result["svg"], str)
+
 
 if __name__ == "__main__":
     unittest.main()

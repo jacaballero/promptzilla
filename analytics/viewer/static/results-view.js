@@ -16,8 +16,125 @@ export function parseResultPayload(payload) {
     if (!result || (result.group !== null && typeof result.group !== "string")) throw new Error("El grupo del resultado no tiene el formato esperado.");
     const summary = validateSummary(result.summary);
     if (summary.cases === 0 ? result.svg !== null : typeof result.svg !== "string" || !result.svg.trim()) throw new Error("El servidor no ha devuelto el SVG esperado para estas partidas.");
-    return { group: result.group, summary, svg: result.svg };
+    return { group: result.group, summary, svg: result.svg, transitions: validateTransitions(result.transitions, summary) };
   });
+}
+
+const transitionViews = new WeakMap();
+const transitionCollator = new Intl.Collator("es", { numeric: true, sensitivity: "variant" });
+const coverageFormat = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 2 });
+let transitionViewId = 0;
+
+export function validateTransitions(transitions, summary) {
+  const counts = validateSummary(summary);
+  if (!Array.isArray(transitions) || transitions.length !== counts.visible_transitions) throw new Error("El servidor ha devuelto una lista de transiciones incoherente con el resumen.");
+  return transitions.map(row => {
+    if (!row || typeof row.source !== "string" || !row.source || typeof row.target !== "string" || !row.target || !Number.isSafeInteger(row.frequency) || row.frequency < 1 || !Number.isSafeInteger(row.cases) || row.cases < 1 || row.cases > counts.cases || row.cases > row.frequency) throw new Error("El servidor ha devuelto una transición inválida.");
+    return { source: row.source, target: row.target, frequency: row.frequency, cases: row.cases };
+  }).sort((a, b) => b.frequency - a.frequency || transitionCollator.compare(a.source, b.source) || transitionCollator.compare(a.target, b.target));
+}
+
+function csvCell(value) {
+  let text = String(value);
+  // Las comillas por sí solas no impiden que una hoja de cálculo ejecute fórmulas.
+  if (/^[\s\uFEFF]*[=+@-]/u.test(text) || /^[\t\r\n]/u.test(text)) text = `'${text}`;
+  return `"${text.replaceAll('"', '""')}"`;
+}
+
+export function createCsvBlob(transitions, summary, { groupLabel = null, showCoverage = false } = {}) {
+  const counts = validateSummary(summary);
+  const rows = validateTransitions(transitions, counts);
+  const headers = ["Origen", "Destino", "Frecuencia"];
+  if (showCoverage) headers.push("Partidas", "Total de partidas", "Cobertura (%)");
+  if (groupLabel !== null) headers.unshift("Grupo");
+  const records = rows.map(row => {
+    const record = [row.source, row.target, row.frequency];
+    if (showCoverage) record.push(row.cases, counts.cases, coverageFormat.format(row.cases / counts.cases * 100));
+    if (groupLabel !== null) record.unshift(String(groupLabel));
+    return record;
+  });
+  const text = "\uFEFF" + [headers, ...records].map(record => record.map(csvCell).join(";")).join("\r\n") + "\r\n";
+  return new Blob([text], { type: "text/csv;charset=utf-8" });
+}
+
+export function renderTransitions(container, transitions, summary, { groupLabel = null, showCoverage = false, csvFilename = "promptzilla-transiciones.csv" } = {}) {
+  const counts = validateSummary(summary);
+  const rows = validateTransitions(transitions, counts);
+  transitionViews.get(container)?.destroy();
+  const root = document.createElement("section");
+  root.className = "transition-details";
+  const caption = groupLabel === null ? "Transiciones visibles" : `Transiciones visibles · ${groupLabel}`;
+  root.setAttribute("aria-label", caption);
+  let csvUrl = null;
+  let destroyed = false;
+  const handle = {
+    destroy() {
+      if (destroyed) return;
+      destroyed = true;
+      if (csvUrl) URL.revokeObjectURL(csvUrl);
+      csvUrl = null;
+      root.remove();
+      if (transitionViews.get(container) === handle) transitionViews.delete(container);
+    }
+  };
+  if (!rows.length) {
+    const empty = document.createElement("p");
+    empty.className = "transition-empty";
+    empty.textContent = resultStatus({ summary: counts }).title;
+    root.append(empty);
+  } else {
+    const toolbar = document.createElement("div");
+    toolbar.className = "transition-toolbar";
+    const csvLink = document.createElement("a");
+    csvLink.className = "secondary-button transition-csv";
+    csvLink.textContent = "Descargar CSV";
+    csvLink.download = String(csvFilename).replace(/[<>:"/\\|?*\u0000-\u001F]/g, "_").slice(0, 180) || "promptzilla-transiciones.csv";
+    toolbar.append(csvLink);
+    const help = document.createElement("p");
+    help.className = "transition-help";
+    help.textContent = showCoverage ? "Frecuencia cuenta apariciones. La cobertura indica las partidas con la transición sobre el total seleccionado y su porcentaje." : "La frecuencia cuenta apariciones. La tabla y el CSV incluyen solo las transiciones visibles.";
+    const scroller = document.createElement("div");
+    scroller.className = "transition-table-scroll";
+    scroller.tabIndex = 0;
+    scroller.setAttribute("role", "region");
+    scroller.setAttribute("aria-label", `Tabla desplazable: ${caption}`);
+    const table = document.createElement("table");
+    table.className = "transition-table";
+    table.id = `transition-table-${++transitionViewId}`;
+    const tableCaption = document.createElement("caption");
+    tableCaption.textContent = caption;
+    const head = document.createElement("thead");
+    const headRow = document.createElement("tr");
+    ["Origen", "Destino", "Frecuencia", ...(showCoverage ? ["Partidas", "Cobertura"] : [])].forEach((label, index) => {
+      const cell = document.createElement("th");
+      cell.scope = "col";
+      cell.textContent = label;
+      if (index >= 2) cell.className = "transition-number";
+      if (index === 2) cell.setAttribute("aria-sort", "descending");
+      headRow.append(cell);
+    });
+    head.append(headRow);
+    const body = document.createElement("tbody");
+    rows.forEach(row => {
+      const tr = document.createElement("tr");
+      [row.source, row.target, countFormat.format(row.frequency), ...(showCoverage ? [countFormat.format(row.cases), `${countFormat.format(row.cases)} / ${countFormat.format(counts.cases)} · ${coverageFormat.format(row.cases / counts.cases * 100)} %`] : [])].forEach((value, index) => {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        if (index >= 2) cell.className = "transition-number";
+        tr.append(cell);
+      });
+      body.append(tr);
+    });
+    table.append(tableCaption, head, body);
+    scroller.append(table);
+    root.append(toolbar, help, scroller);
+    csvLink.title = "CSV UTF-8 con BOM, separado por punto y coma";
+    csvUrl = URL.createObjectURL(createCsvBlob(rows, counts, { groupLabel, showCoverage }));
+    csvLink.href = csvUrl;
+  }
+  container.replaceChildren(root);
+  transitionViews.set(container, handle);
+  return handle;
 }
 
 export function describeSummary(summary) {

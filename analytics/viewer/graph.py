@@ -1,6 +1,7 @@
 """Descubrir frecuencias con PM4Py y renderizar un SVG con Graphviz."""
 
 import subprocess
+from collections import Counter
 from dataclasses import dataclass
 
 import graphviz
@@ -67,6 +68,23 @@ def summarize_graph(traces: list[Trace], model: FrequencyGraph,
         "total_transitions": len(model.edges),
         "visible_transitions": len(visible),
     }
+
+
+def transition_table(traces: list[Trace], model: FrequencyGraph,
+                     visible: dict[tuple[str, str], int]) -> list[dict]:
+    """Pares visibles por frecuencia; cases cuenta presencia por partida una vez."""
+    case_counts = Counter()
+    for trace in traces:
+        present = {(before.activity, after.activity)
+                   for before, after in zip(trace.events, trace.events[1:])}
+        case_counts.update(edge for edge in present if edge in visible)
+    ordered = sorted(visible.items(), key=lambda item: (-int(item[1]), item[0][0], item[0][1]))
+    return [{
+        "source": model.labels[source],
+        "target": model.labels[target],
+        "frequency": int(frequency),
+        "cases": case_counts[(source, target)],
+    } for (source, target), frequency in ordered]
 
 
 def render_svg(model: FrequencyGraph, threshold: int) -> bytes:

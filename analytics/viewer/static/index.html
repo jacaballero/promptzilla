@@ -112,6 +112,12 @@
         <div id="result-statistics" class="result-statistics-host" hidden></div>
         <p id="feedback" class="feedback" role="status" aria-live="polite" aria-atomic="true">Listo para consultar las partidas.</p>
 
+        <div id="normal-result-views" class="normal-result-views">
+          <div id="result-tabs" class="result-tabs" role="tablist" aria-label="Vista del resultado" hidden>
+            <button id="graph-tab" class="result-tab" type="button" role="tab" aria-selected="true" aria-controls="graph-tab-panel">Grafo</button>
+            <button id="transitions-tab" class="result-tab" type="button" role="tab" aria-selected="false" aria-controls="transitions-tab-panel" tabindex="-1">Transiciones</button>
+          </div>
+          <div id="graph-tab-panel" class="result-view-panel result-graph-panel" role="tabpanel" aria-labelledby="graph-tab">
         <div id="graph-controls" class="graph-controls" hidden>
           <div class="zoom-buttons" role="group" aria-label="Zoom del grafo">
             <button id="zoom-out" class="zoom-button zoom-step" type="button" aria-label="Reducir el grafo" aria-controls="graph-viewport" title="Reducir">−</button>
@@ -137,6 +143,9 @@
             <a id="empty-adjust-filters" class="secondary-button empty-action" href="#filters-title" hidden>Revisar filtros <span aria-hidden="true">↑</span></a>
           </div>
           <img id="dfg-image" class="dfg-image" alt="Grafo de sucesión directa de las partidas seleccionadas" hidden>
+        </div>
+          </div>
+          <div id="transitions-tab-panel" class="result-view-panel transitions-panel" role="tabpanel" aria-labelledby="transitions-tab" tabindex="0" hidden></div>
         </div>
         <div class="result-footer">
           <span><span class="legend-dot" aria-hidden="true"></span>Los números de las aristas indican sus frecuencias.</span>
