@@ -382,6 +382,12 @@ flujo habitual del juego.
   grafos demasiado grandes. Las fechas, cuando se indican, deben incluir zona
   horaria, por ejemplo `2026-01-01T10:00:00Z`.
 
+  Añade `POST /api/dfg?format=json` para obtener un objeto `results`
+  con un elemento que contiene `group`, `summary`, `transitions` y `svg`.
+  El SVG vale `null` cuando la selección está vacía. Con
+  `format=json&compare=true` y dos grupos distintos, `results` contiene un
+  elemento por grupo, en el orden de la solicitud.
+
 Desde la portada, pulsa **Elegir filtros** para ir al formulario. Puedes
 buscar asignaturas por nombre o código y seleccionar varias. Las asignaturas
 marcadas se incluyen aunque queden fuera de la búsqueda. Usa
@@ -395,6 +401,24 @@ descartados por incoherencias. Cada actividad combina verbo y objeto. Se
 muestran aristas con frecuencia absoluta igual o superior al umbral y sus
 recuentos originales. Las actividades sin aristas en el grafo original se
 pueden ver como nodos aislados.
+
+El resumen indica las partidas, los eventos y las actividades analizadas,
+junto con cuántos pares consecutivos distintos quedaron visibles. Si faltan
+transiciones, el visor indica si la selección está vacía, si las partidas
+contienen actividades aisladas o si el umbral ocultó las aristas.
+
+Abre **Transiciones** para consultar origen, destino y frecuencia, ordenados
+por apariciones. **Descargar CSV** exporta las filas visibles en UTF-8 con
+separador de punto y coma.
+
+Para estudiar dos asignaturas por separado, selecciónalas y marca
+**Comparar dos asignaturas** antes de pulsar **Generar grafo**. Verás un
+grafo, un resumen y una tabla por asignatura con las mismas fechas y umbral.
+Cada porcentaje divide las partidas de esa asignatura que contienen la
+transición al menos una vez por el total de partidas de la asignatura
+incluidas en la consulta. Varias apariciones dentro de una partida siguen
+sumando a la frecuencia. Cada tarjeta permite inspeccionar o descargar su
+grafo y descargar su tabla.
 
 Cada grafo se encuadra automáticamente al generarse. Usa **−** y **+** para
 cambiar la escala, **Ajustar** para ver el grafo entero y **100 %** para volver
@@ -426,6 +450,10 @@ Con una sola partida nueva por grupo y el mismo inicio, la transición del
 inicio a la entrada pesa 1 para cada grupo y 2 al seleccionarlos juntos. Con
 umbral 2 solo se conserva en la consulta conjunta. Usa identificadores nuevos
 si ya hay partidas con esos nombres y quieres reproducir esos pesos.
+
+Con las dos asignaturas marcadas, activa **Comparar dos asignaturas**. Con
+umbral 1, cada tarjeta muestra su propio grafo. Con umbral 2, cada tarjeta
+muestra cuántas transiciones oculta el umbral.
 
 El parámetro `group` etiqueta la asignatura en los eventos del juego. Puede
 usarse un identificador de pruebas con letras ASCII, números, guiones,
