@@ -1,5 +1,7 @@
 "use strict";
 
+import { parseResultPayload, renderSummary, resultStatus } from "./results-view.js";
+
 (() => {
   const form = document.getElementById("filters-form");
   const formActions = form.querySelector(".form-actions");
@@ -18,6 +20,7 @@
   const cancelButton = document.getElementById("cancel-button");
 
   const summary = document.getElementById("result-summary");
+  const statistics = document.getElementById("result-statistics");
   const feedback = document.getElementById("feedback");
   const placeholder = document.getElementById("result-placeholder");
   const stateTitle = document.getElementById("state-title");
@@ -328,6 +331,8 @@
 
   function releaseGraph() {
     resetGraphView();
+    statistics.hidden = true;
+    statistics.replaceChildren();
     graphImage.hidden = true;
     graphImage.removeAttribute("src");
     downloadLink.hidden = true;
@@ -495,9 +500,9 @@
     showState("loading", "Generando el grafo…", "Estamos preparando el recorrido de las partidas seleccionadas.", "Consulta en curso…");
     revealResultOnMobile();
     try {
-      const response = await fetch("/api/dfg", {
+      const response = await fetch("/api/dfg?format=json", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "image/svg+xml, application/json" },
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify(filters),
         signal: controller.signal,
         credentials: "same-origin",
@@ -512,9 +517,22 @@
         return;
       }
       if (!response.ok) throw await responseError(response);
-      if (!(response.headers.get("Content-Type") || "").toLowerCase().startsWith("image/svg+xml")) throw new Error("El servidor no ha devuelto un grafo SVG válido.");
-      const blob = await response.blob();
+      if (!(response.headers.get("Content-Type") || "").toLowerCase().includes("json")) throw new Error("El servidor no ha devuelto un resultado válido.");
+      const results = parseResultPayload(await response.json());
       if (version !== graphVersion) return;
+      if (results.length !== 1) throw new Error("La consulta combinada debe devolver un único resultado.");
+      const result = results[0];
+      const status = resultStatus(result);
+      renderSummary(statistics, result.summary);
+      statistics.hidden = false;
+      if (status.kind === "empty") {
+        const description = filters.groups.length || filters.start || filters.end
+          ? status.description
+          : "Inicia una partida en Promptzilla y vuelve a generar el grafo cuando se registren los eventos.";
+        showState("empty", status.title, description, status.announcement);
+        return;
+      }
+      const blob = new Blob([result.svg], { type: "image/svg+xml;charset=utf-8" });
       if (!blob.size) throw new Error("El servidor ha devuelto un grafo vacío.");
       pendingUrl = URL.createObjectURL(blob);
       const image = new Image();
@@ -533,7 +551,7 @@
       downloadLink.href = graphUrl;
       downloadLink.hidden = false;
       feedback.classList.remove("is-loading", "is-error");
-      feedback.textContent = "Grafo generado. Las etiquetas conservan las frecuencias originales.";
+      feedback.textContent = status.kind === "ready" ? "Grafo generado." : `${status.title}. ${status.description}`;
     } catch (error) {
       if (version !== graphVersion || (error.name === "AbortError" && !timedOut)) return;
       const message = timedOut ? "La consulta tardó demasiado. Amplía el umbral o limita las asignaturas y fechas antes de reintentar." : error instanceof TypeError ? "No se pudo conectar con el visor. Comprueba que el servicio esté en marcha." : error.name === "EncodingError" ? "El grafo recibido no se pudo mostrar. Reintenta la consulta." : error.message;

@@ -52,8 +52,29 @@ def _node_label(label: str) -> str:
     return graphviz.escape("".join(c if c.isprintable() else " " for c in label)[:160])
 
 
+def visible_edges(model: FrequencyGraph, threshold: int) -> dict[tuple[str, str], int]:
+    """Pares dirigidos que alcanzan el umbral, con sus frecuencias originales."""
+    return {edge: count for edge, count in model.edges.items() if count >= threshold}
+
+
+def summarize_graph(traces: list[Trace], model: FrequencyGraph,
+                    visible: dict[tuple[str, str], int]) -> dict[str, int]:
+    """Resume las trazas; las transiciones son pares distintos, no ocurrencias."""
+    return {
+        "cases": len(traces),
+        "events": sum(len(trace.events) for trace in traces),
+        "activities": len(model.labels),
+        "total_transitions": len(model.edges),
+        "visible_transitions": len(visible),
+    }
+
+
 def render_svg(model: FrequencyGraph, threshold: int) -> bytes:
-    visible = {edge: count for edge, count in model.edges.items() if count >= threshold}
+    return render_filtered_svg(model, visible_edges(model, threshold))
+
+
+def render_filtered_svg(model: FrequencyGraph, visible: dict[tuple[str, str], int]) -> bytes:
+    """Dibuja los mismos pares filtrados que consumen el resumen y la tabla."""
     connected = {node for edge in model.edges for node in edge}
     isolated = model.labels.keys() - connected
     nodes = {node for edge in visible for node in edge} | isolated
@@ -70,7 +91,9 @@ def render_svg(model: FrequencyGraph, threshold: int) -> bytes:
     for (source, target), count in sorted(visible.items()):
         graph.edge(ids[source], ids[target], label=str(count))
     if not visible:
-        graph.attr(label="No hay transiciones que alcancen el umbral.", labelloc="t",
+        message = ("Las partidas seleccionadas no contienen transiciones." if not model.edges
+                   else "No hay transiciones que alcancen el umbral.")
+        graph.attr(label=message, labelloc="t",
                    fontname="sans-serif")
     try:
         result = subprocess.run(

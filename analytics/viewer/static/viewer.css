@@ -299,3 +299,13 @@ body:has(.graph-dialog[open]) { overflow: hidden; }
   max-height: none;
 }
 .graph-dialog::backdrop { background: var(--plum-950); }
+
+/* Resumen compacto, con semántica de lista de definiciones. */
+.result-statistics-host { flex: 0 0 auto; margin: 0 26px 16px; }
+.result-statistics { display: flex; flex-wrap: wrap; gap: 12px 26px; margin: 0; padding: 12px 0; border-top: 1px solid var(--workspace-divider, #ebe3f1); border-bottom: 1px solid var(--workspace-divider, #ebe3f1); }
+.summary-metric { min-width: 70px; }
+.summary-metric dt { color: #74627e; font-size: .72rem; line-height: 1.4; }
+.summary-metric dd { margin: 5px 0 0; color: #382044; font-size: 1rem; line-height: 1.25; font-weight: 650; font-variant-numeric: tabular-nums; }
+.result-group-label { margin: 0 0 8px; color: #56336b; font-size: .82rem; font-weight: 650; overflow-wrap: anywhere; }
+@media (max-width: 1100px) { .result-statistics-host { margin-inline: 22px; } .result-statistics { gap: 10px 20px; } }
+@media (max-width: 520px) { .result-statistics-host { margin-inline: 20px; } .result-statistics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; } }

@@ -4,16 +4,17 @@ import os
 from collections.abc import Callable
 from datetime import timezone
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import FastAPI, HTTPException, Response
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import (AwareDatetime, BaseModel, ConfigDict, Field, StrictInt,
                       StringConstraints, field_validator)
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from .graph import GraphRenderError, GraphTooLarge, discover_graph, render_svg
+from .graph import (GraphRenderError, GraphTooLarge, discover_graph, render_filtered_svg,
+                    render_svg, summarize_graph, visible_edges)
 from .lrs import LRSClient, LRSError
 from .traces import build_traces, group_catalog, select_traces
 
@@ -53,6 +54,16 @@ def _fetch_statements() -> list[dict]:
     ).fetch_statements()
 
 
+def _graph_result(traces, threshold, group=None):
+    model = discover_graph(traces)
+    visible = visible_edges(model, threshold)
+    return {
+        "group": group,
+        "summary": summarize_graph(traces, model, visible),
+        "svg": render_filtered_svg(model, visible).decode("utf-8") if traces else None,
+    }
+
+
 def create_app(fetch_statements: Callable[[], list[dict]] = _fetch_statements) -> FastAPI:
     app = FastAPI(title="Visor DFG de Promptzilla", docs_url=None,
                   redoc_url=None, openapi_url=None)
@@ -70,13 +81,18 @@ def create_app(fetch_statements: Callable[[], list[dict]] = _fetch_statements) -
         return {"groups": group_catalog(load_traces())}
 
     @app.post("/api/dfg")
-    def dfg(query: GraphQuery):
+    def dfg(query: GraphQuery, format: Literal["svg", "json"] = "svg"):
         if query.start is not None and query.end is not None and query.start >= query.end:
             raise HTTPException(422, "La fecha de inicio debe ser anterior a la fecha de fin.")
         traces = select_traces(load_traces(), query.groups, query.start, query.end)
-        if not traces:
+        if not traces and format == "svg":
             return Response(status_code=204, headers={"Cache-Control": "no-store"})
         try:
+            if format == "json":
+                return JSONResponse({"results": [_graph_result(traces, query.threshold)]}, headers={
+                    "Cache-Control": "no-store",
+                    "X-Content-Type-Options": "nosniff",
+                })
             svg = render_svg(discover_graph(traces), query.threshold)
         except GraphTooLarge as error:
             raise HTTPException(422, str(error)) from None

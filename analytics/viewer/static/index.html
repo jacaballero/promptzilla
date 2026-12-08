@@ -8,7 +8,7 @@
   <title>Visor DFG · Promptzilla</title>
   <link rel="stylesheet" href="/static/viewer.css">
   <link rel="stylesheet" href="/static/hero.css">
-  <script src="/static/viewer.js" defer></script>
+  <script type="module" src="/static/viewer.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#filters-title">Saltar a los filtros</a>
@@ -109,6 +109,7 @@
           <a id="download-svg" class="secondary-button download-link" download="promptzilla-dfg.svg" hidden>Descargar SVG <span aria-hidden="true">↗</span></a>
         </div>
         <p id="result-summary" class="result-summary">Los nodos son acciones y las flechas conectan acciones consecutivas.</p>
+        <div id="result-statistics" class="result-statistics-host" hidden></div>
         <p id="feedback" class="feedback" role="status" aria-live="polite" aria-atomic="true">Listo para consultar las partidas.</p>
 
         <div id="graph-controls" class="graph-controls" hidden>
