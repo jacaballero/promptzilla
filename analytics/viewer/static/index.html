@@ -8,6 +8,7 @@
   <title>Visor DFG · Promptzilla</title>
   <link rel="stylesheet" href="/static/viewer.css">
   <link rel="stylesheet" href="/static/hero.css">
+  <link rel="stylesheet" href="/static/compare.css">
   <script type="module" src="/static/viewer.js"></script>
 </head>
 <body>
@@ -69,6 +70,13 @@
                 <button id="clear-groups" class="text-button" type="button" disabled>Quitar selección</button>
                 <button id="retry-groups" class="text-button" type="button" hidden>Reintentar carga</button>
               </div>
+              <div class="compare-mode">
+                <label class="compare-mode-label" for="compare-groups">
+                  <input id="compare-groups" type="checkbox" aria-describedby="compare-hint">
+                  <span>Comparar dos asignaturas</span>
+                </label>
+                <p id="compare-hint" class="field-hint" role="status" aria-live="polite">Las asignaturas seleccionadas se combinan en un único grafo.</p>
+              </div>
             </fieldset>
 
             <fieldset class="date-fieldset" aria-describedby="dates-hint timezone-label">
@@ -112,6 +120,7 @@
         <div id="result-statistics" class="result-statistics-host" hidden></div>
         <p id="feedback" class="feedback" role="status" aria-live="polite" aria-atomic="true">Listo para consultar las partidas.</p>
 
+        <div id="comparison-view" class="comparison-view" role="region" tabindex="0" aria-label="Comparación de asignaturas" aria-busy="false" hidden></div>
         <div id="normal-result-views" class="normal-result-views">
           <div id="result-tabs" class="result-tabs" role="tablist" aria-label="Vista del resultado" hidden>
             <button id="graph-tab" class="result-tab" type="button" role="tab" aria-selected="true" aria-controls="graph-tab-panel">Grafo</button>

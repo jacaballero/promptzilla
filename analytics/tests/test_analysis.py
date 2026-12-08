@@ -225,6 +225,107 @@ class AnalysisAPITests(unittest.TestCase):
         self.assertEqual(result["summary"]["cases"], 1)
         self.assertIsInstance(result["svg"], str)
 
+    def test_compare_keeps_order_separate_weights_and_case_denominators_in_one_read(self):
+        self.__class__.statements = (
+            game(1, "a", "ABAB") + game(2, "a", "AB") + game(3, "a", "Z")
+            + game(4, "b", "ABABABAB") + game(5, "b", "AA")
+        )
+        status, _, raw = self.request({"groups": ["b", "a"], "threshold": 3},
+                                      "format=json&compare=true")
+        self.assertEqual(status, 200)
+        results = json.loads(raw)["results"]
+        self.assertEqual([result["group"] for result in results], ["b", "a"])
+        beta, alpha = results
+        self.assertEqual(beta["summary"], {
+            "cases": 2, "events": 10, "activities": 2,
+            "total_transitions": 3, "visible_transitions": 2,
+        })
+        self.assertEqual(alpha["summary"], {
+            "cases": 3, "events": 7, "activities": 3,
+            "total_transitions": 2, "visible_transitions": 1,
+        })
+        self.assertEqual(beta["transitions"][0], {
+            "source": "Acceder A", "target": "Acceder B", "frequency": 4, "cases": 1,
+        })
+        self.assertEqual(alpha["transitions"][0], {
+            "source": "Acceder A", "target": "Acceder B", "frequency": 3, "cases": 2,
+        })
+        self.assertEqual(beta["transitions"][0]["cases"] / beta["summary"]["cases"], 1 / 2)
+        self.assertEqual(alpha["transitions"][0]["cases"] / alpha["summary"]["cases"], 2 / 3)
+        self.assertEqual(edge_frequencies(beta["svg"]), [3, 4])
+        self.assertEqual(edge_frequencies(alpha["svg"]), [3])
+        self.assertEqual(self.__class__.fetches, 1)
+        for case in range(1, 6):
+            self.assertNotIn(str(UUID(int=case)).encode(), raw)
+
+    def test_compare_preserves_one_empty_side_and_returns_two_zeros_when_both_empty(self):
+        self.__class__.statements = game(1, "a", "AB")
+        status, _, body = self.request({"groups": ["missing", "a"]}, "format=json&compare=true")
+        self.assertEqual(status, 200)
+        empty, present = json.loads(body)["results"]
+        self.assertEqual(empty, {"group": "missing", "summary": ZERO_SUMMARY,
+                                 "svg": None, "transitions": []})
+        self.assertEqual(present["group"], "a")
+        self.assertEqual(present["summary"]["cases"], 1)
+        self.assertEqual(edge_frequencies(present["svg"]), [1])
+        self.assertEqual(self.__class__.fetches, 1)
+        status, _, body = self.request({"groups": ["missing", "also-missing"]},
+                                       "format=json&compare=true")
+        self.assertEqual(status, 200)
+        for result in json.loads(body)["results"]:
+            self.assertEqual(result["summary"], ZERO_SUMMARY)
+            self.assertIsNone(result["svg"])
+            self.assertEqual(result["transitions"], [])
+
+    def test_compare_uses_common_date_bounds_without_clipping_and_common_threshold(self):
+        boundary = NOW + timedelta(microseconds=500_000)
+        self.__class__.statements = (
+            game(1, "a", "AB") + game(2, "a", "AC", boundary)
+            + game(3, "b", "AB") + game(4, "b", "AZ", boundary)
+        )
+        filters = {"groups": ["a", "b"], "start": NOW.isoformat(),
+                   "end": boundary.isoformat(), "threshold": 1}
+        status, _, raw = self.request(filters, "format=json&compare=true")
+        self.assertEqual(status, 200)
+        for result in json.loads(raw)["results"]:
+            self.assertEqual(result["summary"], {
+                "cases": 1, "events": 2, "activities": 2,
+                "total_transitions": 1, "visible_transitions": 1,
+            })
+            self.assertEqual(result["transitions"][0]["frequency"], 1)
+            self.assertIn("Acceder B", result["svg"])
+        filters["threshold"] = 2
+        status, _, raw = self.request(filters, "format=json&compare=true")
+        self.assertEqual(status, 200)
+        for result in json.loads(raw)["results"]:
+            self.assertEqual(result["summary"]["cases"], 1)
+            self.assertEqual(result["summary"]["total_transitions"], 1)
+            self.assertEqual(result["summary"]["visible_transitions"], 0)
+            self.assertEqual(result["transitions"], [])
+            self.assertIsInstance(result["svg"], str)
+
+    def test_invalid_comparisons_fail_before_lrs_and_false_keeps_aggregation(self):
+        invalid = [
+            ({"groups": ["a", "b"]}, "compare=true"),
+            ({"groups": []}, "format=json&compare=true"),
+            ({"groups": ["a"]}, "format=json&compare=true"),
+            ({"groups": ["a", "a"]}, "format=json&compare=true"),
+            ({"groups": ["a", "b", "c"]}, "format=json&compare=true"),
+            ({"groups": ["a", "b"]}, "format=json&compare=invalid"),
+        ]
+        for filters, query in invalid:
+            with self.subTest(filters=filters, query=query):
+                self.assertEqual(self.request(filters, query)[0], 422)
+        self.assertEqual(self.__class__.fetches, 0)
+        self.__class__.statements = game(1, "a", "AB") + game(2, "b", "AB")
+        status, _, raw = self.request({"groups": ["a", "b"]}, "format=json&compare=false")
+        self.assertEqual(status, 200)
+        results = json.loads(raw)["results"]
+        self.assertEqual(len(results), 1)
+        self.assertIsNone(results[0]["group"])
+        self.assertEqual(results[0]["summary"]["cases"], 2)
+        self.assertEqual(results[0]["transitions"][0]["frequency"], 2)
+
 
 if __name__ == "__main__":
     unittest.main()

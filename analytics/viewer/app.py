@@ -82,18 +82,26 @@ def create_app(fetch_statements: Callable[[], list[dict]] = _fetch_statements) -
         return {"groups": group_catalog(load_traces())}
 
     @app.post("/api/dfg")
-    def dfg(query: GraphQuery, format: Literal["svg", "json"] = "svg"):
+    def dfg(query: GraphQuery, format: Literal["svg", "json"] = "svg", compare: bool = False):
         if query.start is not None and query.end is not None and query.start >= query.end:
             raise HTTPException(422, "La fecha de inicio debe ser anterior a la fecha de fin.")
-        traces = select_traces(load_traces(), query.groups, query.start, query.end)
-        if not traces and format == "svg":
-            return Response(status_code=204, headers={"Cache-Control": "no-store"})
+        if compare and (format != "json" or len(query.groups) != 2 or len(set(query.groups)) != 2):
+            raise HTTPException(422, "La comparación requiere format=json y exactamente dos asignaturas distintas.")
+        # Ambos lados nacen de una única instantánea y de la misma normalización.
+        all_traces = load_traces()
         try:
             if format == "json":
-                return JSONResponse({"results": [_graph_result(traces, query.threshold)]}, headers={
+                selections = ([(group, select_traces(all_traces, [group], query.start, query.end))
+                               for group in query.groups] if compare else
+                              [(None, select_traces(all_traces, query.groups, query.start, query.end))])
+                results = [_graph_result(traces, query.threshold, group) for group, traces in selections]
+                return JSONResponse({"results": results}, headers={
                     "Cache-Control": "no-store",
                     "X-Content-Type-Options": "nosniff",
                 })
+            traces = select_traces(all_traces, query.groups, query.start, query.end)
+            if not traces:
+                return Response(status_code=204, headers={"Cache-Control": "no-store"})
             svg = render_svg(discover_graph(traces), query.threshold)
         except GraphTooLarge as error:
             raise HTTPException(422, str(error)) from None

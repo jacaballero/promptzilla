@@ -23,7 +23,10 @@ export function parseResultPayload(payload) {
 const transitionViews = new WeakMap();
 const transitionCollator = new Intl.Collator("es", { numeric: true, sensitivity: "variant" });
 const coverageFormat = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 2 });
-let transitionViewId = 0;
+
+function formatCoverage(cases, totalCases) {
+  return coverageFormat.format(cases / totalCases * 100);
+}
 
 export function validateTransitions(transitions, summary) {
   const counts = validateSummary(summary);
@@ -49,7 +52,7 @@ export function createCsvBlob(transitions, summary, { groupLabel = null, showCov
   if (groupLabel !== null) headers.unshift("Grupo");
   const records = rows.map(row => {
     const record = [row.source, row.target, row.frequency];
-    if (showCoverage) record.push(row.cases, counts.cases, coverageFormat.format(row.cases / counts.cases * 100));
+    if (showCoverage) record.push(row.cases, counts.cases, formatCoverage(row.cases, counts.cases));
     if (groupLabel !== null) record.unshift(String(groupLabel));
     return record;
   });
@@ -57,7 +60,7 @@ export function createCsvBlob(transitions, summary, { groupLabel = null, showCov
   return new Blob([text], { type: "text/csv;charset=utf-8" });
 }
 
-export function renderTransitions(container, transitions, summary, { groupLabel = null, showCoverage = false, csvFilename = "promptzilla-transiciones.csv" } = {}) {
+export function renderTransitions(container, transitions, summary, { groupLabel = null, showCoverage = false, csvFilename = "promptzilla-transiciones.csv", downloadTarget = null } = {}) {
   const counts = validateSummary(summary);
   const rows = validateTransitions(transitions, counts);
   transitionViews.get(container)?.destroy();
@@ -66,6 +69,7 @@ export function renderTransitions(container, transitions, summary, { groupLabel 
   const caption = groupLabel === null ? "Transiciones visibles" : `Transiciones visibles · ${groupLabel}`;
   root.setAttribute("aria-label", caption);
   let csvUrl = null;
+  let csvLink = null;
   let destroyed = false;
   const handle = {
     destroy() {
@@ -73,6 +77,7 @@ export function renderTransitions(container, transitions, summary, { groupLabel 
       destroyed = true;
       if (csvUrl) URL.revokeObjectURL(csvUrl);
       csvUrl = null;
+      csvLink?.remove();
       root.remove();
       if (transitionViews.get(container) === handle) transitionViews.delete(container);
     }
@@ -83,16 +88,19 @@ export function renderTransitions(container, transitions, summary, { groupLabel 
     empty.textContent = resultStatus({ summary: counts }).title;
     root.append(empty);
   } else {
-    const toolbar = document.createElement("div");
-    toolbar.className = "transition-toolbar";
-    const csvLink = document.createElement("a");
-    csvLink.className = "secondary-button transition-csv";
+    csvLink = document.createElement("a");
+    csvLink.className = downloadTarget ? "text-button transition-csv" : "secondary-button transition-csv";
+    const toolbar = downloadTarget || document.createElement("div");
+    if (!downloadTarget) {
+      toolbar.className = "transition-toolbar";
+      root.append(toolbar);
+    }
     csvLink.textContent = "Descargar CSV";
     csvLink.download = String(csvFilename).replace(/[<>:"/\\|?*\u0000-\u001F]/g, "_").slice(0, 180) || "promptzilla-transiciones.csv";
     toolbar.append(csvLink);
     const help = document.createElement("p");
     help.className = "transition-help";
-    help.textContent = showCoverage ? "Frecuencia cuenta apariciones. La cobertura indica las partidas con la transición sobre el total seleccionado y su porcentaje." : "La frecuencia cuenta apariciones. La tabla y el CSV incluyen solo las transiciones visibles.";
+    help.textContent = showCoverage ? "Las apariciones indican cuántas veces ocurrió la transición. El porcentaje cuenta las partidas que la incluyen." : "La frecuencia cuenta apariciones. La tabla y el CSV incluyen solo las transiciones visibles.";
     const scroller = document.createElement("div");
     scroller.className = "transition-table-scroll";
     scroller.tabIndex = 0;
@@ -100,34 +108,42 @@ export function renderTransitions(container, transitions, summary, { groupLabel 
     scroller.setAttribute("aria-label", `Tabla desplazable: ${caption}`);
     const table = document.createElement("table");
     table.className = "transition-table";
-    table.id = `transition-table-${++transitionViewId}`;
     const tableCaption = document.createElement("caption");
     tableCaption.textContent = caption;
     const head = document.createElement("thead");
     const headRow = document.createElement("tr");
-    ["Origen", "Destino", "Frecuencia", ...(showCoverage ? ["Partidas", "Cobertura"] : [])].forEach((label, index) => {
+    ["Origen", "Destino", showCoverage ? "Veces" : "Frecuencia", ...(showCoverage ? ["% de partidas"] : [])].forEach((label, index) => {
       const cell = document.createElement("th");
       cell.scope = "col";
       cell.textContent = label;
       if (index >= 2) cell.className = "transition-number";
       if (index === 2) cell.setAttribute("aria-sort", "descending");
+      if (index === 3) cell.classList.add("transition-coverage");
       headRow.append(cell);
     });
     head.append(headRow);
     const body = document.createElement("tbody");
     rows.forEach(row => {
       const tr = document.createElement("tr");
-      [row.source, row.target, countFormat.format(row.frequency), ...(showCoverage ? [countFormat.format(row.cases), `${countFormat.format(row.cases)} / ${countFormat.format(counts.cases)} · ${coverageFormat.format(row.cases / counts.cases * 100)} %`] : [])].forEach((value, index) => {
+      const values = [row.source, row.target, countFormat.format(row.frequency)];
+      if (showCoverage) values.push(formatCoverage(row.cases, counts.cases) + " %");
+      values.forEach((value, index) => {
         const cell = document.createElement("td");
         cell.textContent = value;
         if (index >= 2) cell.className = "transition-number";
+        if (index === 3) {
+          cell.classList.add("transition-coverage");
+          const detail = document.createElement("small");
+          detail.textContent = countFormat.format(row.cases) + " de " + countFormat.format(counts.cases);
+          cell.append(detail);
+        }
         tr.append(cell);
       });
       body.append(tr);
     });
     table.append(tableCaption, head, body);
     scroller.append(table);
-    root.append(toolbar, help, scroller);
+    root.append(help, scroller);
     csvLink.title = "CSV UTF-8 con BOM, separado por punto y coma";
     csvUrl = URL.createObjectURL(createCsvBlob(rows, counts, { groupLabel, showCoverage }));
     csvLink.href = csvUrl;

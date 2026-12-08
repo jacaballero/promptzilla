@@ -1,5 +1,6 @@
 "use strict";
 
+import { createComparisonView } from "./compare-view.js";
 import { parseResultPayload, renderSummary, renderTransitions, resultStatus } from "./results-view.js";
 
 (() => {
@@ -12,6 +13,9 @@ import { parseResultPayload, renderSummary, renderTransitions, resultStatus } fr
   const groupSearchInput = document.getElementById("group-search");
   const groupSearchField = groupSearchInput.closest(".group-search");
   const groupSearchStatus = document.getElementById("group-search-status");
+  const compareInput = document.getElementById("compare-groups");
+  const compareHint = document.getElementById("compare-hint");
+  const comparisonView = createComparisonView(document.getElementById("comparison-view"));
   const resetFiltersButton = document.getElementById("reset-filters");
   const startInput = document.getElementById("start-date");
   const endInput = document.getElementById("end-date");
@@ -74,6 +78,7 @@ import { parseResultPayload, renderSummary, renderTransitions, resultStatus } fr
     const threshold = thresholdInput.valueAsNumber;
     return JSON.stringify({
       groups: selectedGroups().sort(),
+      compare: compareInput.checked,
       start: startInput.value,
       end: endInput.value,
       threshold: Number.isFinite(threshold) ? threshold : thresholdInput.value
@@ -296,6 +301,7 @@ import { parseResultPayload, renderSummary, renderTransitions, resultStatus } fr
         return;
       }
       graphDialog.append(resultPanel);
+      resultPanel.querySelector(".result-header").append(fullscreenButton);
       graphDialog.showModal();
       fullscreenButton.setAttribute("aria-expanded", "true");
       fullscreenLabel.textContent = "Cerrar vista";
@@ -304,6 +310,7 @@ import { parseResultPayload, renderSummary, renderTransitions, resultStatus } fr
     });
     graphDialog.addEventListener("close", () => {
       graphDialog.before(resultPanel);
+      graphControls.append(fullscreenButton);
       fullscreenButton.setAttribute("aria-expanded", "false");
       fullscreenLabel.textContent = "Ampliar vista";
       if (!graphControls.hidden) (graphTabPanel.hidden ? transitionsTab : fullscreenButton).focus({ preventScroll: true });
@@ -370,6 +377,7 @@ import { parseResultPayload, renderSummary, renderTransitions, resultStatus } fr
   }
 
   function releaseGraph() {
+    comparisonView.clear();
     resetGraphView();
     resetResultDetails();
     statistics.hidden = true;
@@ -405,6 +413,17 @@ import { parseResultPayload, renderSummary, renderTransitions, resultStatus } fr
     showState("idle", title, description);
   }
 
+
+  function updateComparisonMode() {
+    const invalid = compareInput.checked && selectedGroups().length !== 2;
+    compareInput.setCustomValidity(invalid ? "Selecciona exactamente dos asignaturas para comparar." : "");
+    compareHint.textContent = invalid
+      ? "Selecciona exactamente dos asignaturas para comparar."
+      : compareInput.checked
+        ? "Se aplican las mismas fechas y frecuencia mínima a las dos asignaturas."
+        : "Activa esta opción para ver por separado dos asignaturas seleccionadas.";
+  }
+
   function updateGroupSelection() {
     const count = selectedGroups().length;
     clearGroupsButton.disabled = count === 0;
@@ -414,6 +433,7 @@ import { parseResultPayload, renderSummary, renderTransitions, resultStatus } fr
         : count ? `${count} ${count === 1 ? "asignatura seleccionada" : "asignaturas seleccionadas"}.` : "Todas las asignaturas.";
     }
     updateGroupSearch();
+    updateComparisonMode();
   }
 
   async function responseError(response) {
@@ -504,6 +524,7 @@ import { parseResultPayload, renderSummary, renderTransitions, resultStatus } fr
   }
 
   function collectFilters() {
+    updateComparisonMode();
     [startInput, endInput, thresholdInput].forEach(input => input.setCustomValidity(""));
     const start = readDate(startInput, "Desde");
     const end = readDate(endInput, "Hasta");
@@ -529,6 +550,8 @@ import { parseResultPayload, renderSummary, renderTransitions, resultStatus } fr
     event.preventDefault();
     const filters = collectFilters();
     if (!filters) return;
+    const comparing = compareInput.checked;
+    const endpoint = comparing ? "/api/dfg?format=json&compare=true" : "/api/dfg?format=json";
     invalidateGraph();
     const version = graphVersion;
     const controller = new AbortController();
@@ -537,11 +560,11 @@ import { parseResultPayload, renderSummary, renderTransitions, resultStatus } fr
     let pendingUrl = null;
     const timeout = setTimeout(() => { timedOut = true; controller.abort(); }, 90000);
     setBusy(true);
-    summary.textContent = describeFilters(filters);
+    summary.textContent = (comparing ? "Comparación · " : "") + describeFilters(filters);
     showState("loading", "Generando el grafo…", "Estamos preparando el recorrido de las partidas seleccionadas.", "Consulta en curso…");
     revealResultOnMobile();
     try {
-      const response = await fetch("/api/dfg?format=json", {
+      const response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify(filters),
@@ -561,6 +584,24 @@ import { parseResultPayload, renderSummary, renderTransitions, resultStatus } fr
       if (!(response.headers.get("Content-Type") || "").toLowerCase().includes("json")) throw new Error("El servidor no ha devuelto un resultado válido.");
       const results = parseResultPayload(await response.json());
       if (version !== graphVersion) return;
+
+      if (comparing) {
+        const labels = new Map(Array.from(groupsList.querySelectorAll("input:checked"), input => [
+          input.value, input.parentElement.textContent.trim() || input.value
+        ]));
+        normalResultViews.hidden = true;
+        await comparisonView.render(results, {
+          groups: filters.groups,
+          labels,
+          signal: controller.signal,
+          isCurrent: () => version === graphVersion && !controller.signal.aborted
+        });
+        if (version !== graphVersion) return;
+        if (controller.signal.aborted) throw new DOMException("Consulta cancelada", "AbortError");
+        feedback.classList.remove("is-loading", "is-error");
+        feedback.textContent = "Comparación lista. Los porcentajes se calculan sobre las partidas de cada asignatura.";
+        return;
+      }
       if (results.length !== 1) throw new Error("La consulta combinada debe devolver un único resultado.");
       const result = results[0];
       const status = resultStatus(result);
@@ -598,6 +639,8 @@ import { parseResultPayload, renderSummary, renderTransitions, resultStatus } fr
     } catch (error) {
       if (version !== graphVersion || (error.name === "AbortError" && !timedOut)) return;
       const message = timedOut ? "La consulta tardó demasiado. Amplía el umbral o limita las asignaturas y fechas antes de reintentar." : error instanceof TypeError ? "No se pudo conectar con el visor. Comprueba que el servicio esté en marcha." : error.name === "EncodingError" ? "El grafo recibido no se pudo mostrar. Reintenta la consulta." : error.message;
+      comparisonView.clear();
+      normalResultViews.hidden = false;
       showState("error", "No se pudo generar el grafo", message);
     } finally {
       clearTimeout(timeout);
