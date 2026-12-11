@@ -353,6 +353,24 @@ docker compose run --rm dfg [--input events.csv] [--activity coarse] [--lang en]
 # → analytics/out/events_<activity>_<lang>_dfg_frequency.png and …_dfg_performance.png
 ```
 
+To leave out events that add nothing to the graph, filter the CSV first and
+draw the DFG from the result. By default the filter cuts every game at its
+"completed" event, dropping what is logged afterwards (background prompt
+evaluations, opening the survey, downloading the report, starting again).
+Events are named `VERB` or `VERB:OBJECT_TYPE` (the `verb` and `object_type`
+columns):
+
+```bash
+docker compose run --rm filter --input events.csv [--drop exited:dialog-tree] \
+  [--keep answered:question --keep received:ai-tutor] [--only-completed] \
+  [--min-events 10] [--keep-after-end] [--output events_filtered.csv]
+# → analytics/out/events_filtered.csv
+docker compose run --rm dfg --input events_filtered.csv --activity coarse
+```
+
+`--keep` also keeps each game's start and end events unless `--no-bounds` is
+given; `docker compose run --rm filter --help` lists every option.
+
 The log has `activity_fine_es/en` (verb + object, e.g. a specific challenge)
 and `activity_coarse_es/en` (verb + type) for every game, whatever language it
 was played in; `concept:name`/`activity_coarse` repeat the exporter's `--lang`.
