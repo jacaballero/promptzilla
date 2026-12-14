@@ -9,6 +9,9 @@ Activity labels are written in every language, so DFGs can be drawn in either:
                                              "answered Heading tags")
   activity_coarse_es / activity_coarse_en   verb + object type
                                             ("respondió pregunta" / "answered question")
+AI-tutor events also carry the consultation mode in both labels, so direct and
+socratic consultations are separate activities ("received ai-tutor (direct)" /
+"recibió tutor IA (directo)").
 concept:name and activity_coarse repeat the --lang ones (default es), for tools
 that expect a single activity column. Activity names come from the current game
 data (catalog.js), so games logged by older versions are labelled the same way. The `lang` column is the language
@@ -203,6 +206,8 @@ def to_row(st, vocab_ext, lang, names, catalog):
     if verb == "selected" and node_options and str(response).isdigit() and int(response) < len(node_options):
         response = node_options[int(response)]
     name_map = names.get(obj.get("id")) or definition.get("name")
+    # Consultation mode (direct/socratic) of AI-tutor events, added to their labels.
+    mode = ext_short(result.get("extensions"), vocab_ext).get("mode") if obj_type == "ai-tutor" else None
 
     labels = {}
     for code in LANGS:
@@ -213,8 +218,13 @@ def to_row(st, vocab_ext, lang, names, catalog):
         # Dialogue choices are implied by the next step; keep them only in `response`.
         if verb == "selected" and response is not None and not node_options:
             fine += f" → {RESPONSE_LABELS.get(code, {}).get(response, response)}"
+        coarse = f"{verb_label} {type_label}"
+        if mode:
+            mode_label = RESPONSE_LABELS.get(code, {}).get(mode, mode)
+            fine += f" ({mode_label})"
+            coarse += f" ({mode_label})"
         labels[f"activity_fine_{code}"] = fine
-        labels[f"activity_coarse_{code}"] = f"{verb_label} {type_label}"
+        labels[f"activity_coarse_{code}"] = coarse
 
     row = {
         "case:concept:name": ctx["registration"],

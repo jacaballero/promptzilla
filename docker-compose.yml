@@ -82,6 +82,18 @@ services:
     depends_on:
       - lrs
 
+  # Filter a log in analytics/out/ before drawing DFGs (by default, drops the
+  # events logged after the game was completed); run with:
+  #   docker compose run --rm filter --input events.csv [--drop evaluated] [--keep answered:question]
+  filter:
+    build: ./analytics
+    image: promptzilla-analytics
+    profiles: ["analytics"]
+    entrypoint: ["/app/run-as-out-owner.sh", "python", "/app/filter_log.py"]
+    working_dir: /out
+    volumes:
+      - ./analytics/out:/out
+
   # Frequency + performance DFGs from a log in analytics/out/; run with:
   #   docker compose run --rm dfg [--input events.csv] [--activity activity_coarse]
   dfg:

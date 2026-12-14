@@ -4,7 +4,7 @@ frequency (how often B follows A) and performance (time between A and B).
 
 Usage (through Docker, files are read from / written to analytics/out/):
   docker compose run --rm dfg [--input events.csv] [--activity coarse] [--lang en]
-      [--game-lang es] [--aggregation median] [--format svg]
+      [--game-lang es] [--aggregation median] [--format svg] [--font-size 24]
 
 Options:
   --input        Event log produced by xapi_to_pm.py, .xes or .csv
@@ -26,6 +26,9 @@ Options:
                  best for large graphs) or pdf.
   --out-dir      Where the images are written (default: current dir, i.e.
                  analytics/out/ in Docker).
+  --font-size    Font size of node and edge labels (pm4py default: 12). Larger
+                 values keep the labels readable when a wide graph is scaled
+                 down to fit a page.
 
 Output: <input>_<activity>_<lang>[_game-<game-lang>]_dfg_frequency.<format> (edge
 label = number of times B directly followed A) and the matching
@@ -39,6 +42,9 @@ import warnings
 
 import pandas as pd
 import pm4py
+from pm4py.visualization.dfg import visualizer as dfg_visualizer
+from pm4py.visualization.dfg.variants import frequency as freq_variant
+from pm4py.visualization.dfg.variants import performance as perf_variant
 
 warnings.filterwarnings("ignore", message=r".*r4pm.*", category=UserWarning)
 
@@ -57,6 +63,22 @@ def load_log(path):
     return df
 
 
+def save_with_font(dfg, start, end, path, font_size, performance=False, aggregation="mean"):
+    """Same drawing as pm4py.save_vis_(performance_)dfg, with a custom label font size
+    (those helpers accept **kwargs but do not pass them to the visualizer)."""
+    variant = perf_variant if performance else freq_variant
+    P = variant.Parameters
+    params = {P.FORMAT: os.path.splitext(path)[1][1:], P.BGCOLOR: "white",
+              P.START_ACTIVITIES: start, P.END_ACTIVITIES: end,
+              P.MAX_NO_EDGES_IN_DIAGRAM: sys.maxsize, P.FONT_SIZE: font_size}
+    if performance:
+        params[P.AGGREGATION_MEASURE] = aggregation
+        gviz = variant.apply(dfg, parameters=params)
+    else:
+        gviz = dfg_visualizer.apply(dfg, variant=dfg_visualizer.Variants.FREQUENCY, parameters=params)
+    dfg_visualizer.save(gviz, path)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--input", default="events.xes", help="event log (.xes or .csv)")
@@ -69,6 +91,7 @@ def main():
                     help="time statistic shown on the performance DFG edges")
     ap.add_argument("--format", default="png", choices=["png", "svg", "pdf"])
     ap.add_argument("--out-dir", default=".")
+    ap.add_argument("--font-size", type=int, help="font size of node and edge labels (pm4py default: 12)")
     args = ap.parse_args()
 
     if not os.path.exists(args.input):
@@ -95,10 +118,17 @@ def main():
     perf_path = os.path.join(args.out_dir, f"{stem}_{tag}_dfg_performance.{args.format}")
 
     dfg, start, end = pm4py.discover_dfg(df, **keys)
-    pm4py.save_vis_dfg(dfg, start, end, freq_path)
+    if args.font_size:
+        save_with_font(dfg, start, end, freq_path, args.font_size)
+    else:
+        pm4py.save_vis_dfg(dfg, start, end, freq_path)
 
     perf_dfg, start, end = pm4py.discover_performance_dfg(df, **keys)
-    pm4py.save_vis_performance_dfg(perf_dfg, start, end, perf_path, aggregation_measure=args.aggregation)
+    if args.font_size:
+        save_with_font(perf_dfg, start, end, perf_path, args.font_size,
+                       performance=True, aggregation=args.aggregation)
+    else:
+        pm4py.save_vis_performance_dfg(perf_dfg, start, end, perf_path, aggregation_measure=args.aggregation)
 
     print(f"{df[CASE].nunique()} cases, {len(df)} events, {len(dfg)} edges -> {freq_path}, {perf_path}")
 
