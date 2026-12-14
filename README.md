@@ -378,3 +378,111 @@ Games played with `?debug` are skipped unless `--include-debug` is given.
 The `group`, `set` and `set_version` columns tag every event; any other
 context extension also becomes a column, and result extensions become `r_*` columns. Games logged before the `set`
 extension get it from their challenge activity ids (`html` for the oldest ones).
+
+## Visor DFG local
+
+Con Docker y el `.env` local configurado para el LRS, ejecuta desde la raíz:
+
+```bash
+docker compose --profile viewer up --build -d viewer
+```
+
+Abre [el visor](http://127.0.0.1:8889/). El puerto solo escucha en loopback.
+Se puede elegir otro puerto con `VIEWER_PORT` en `.env`. Compose usa el LRS
+local y le pasa sus credenciales únicamente al backend. El visor lee los
+eventos disponibles en ese LRS. La actividad del juego se registra por el
+flujo habitual del juego.
+
+- `GET /api/groups` devuelve `{"groups": [{"id": "...", "label": "..."}]}`.
+- `POST /api/dfg` recibe un JSON como
+  `{"groups": [], "start": null, "end": null, "threshold": 1}`. Devuelve SVG
+  con HTTP 200, HTTP 204 sin partidas y HTTP 422 para filtros inválidos o
+  grafos demasiado grandes. Las fechas, cuando se indican, deben incluir zona
+  horaria, por ejemplo `2026-01-01T10:00:00Z`.
+
+  Añade `POST /api/dfg?format=json` para obtener un objeto `results`
+  con un elemento que contiene `group`, `summary`, `transitions` y `svg`.
+  El SVG vale `null` cuando la selección está vacía. Con
+  `format=json&compare=true` y dos grupos distintos, `results` contiene un
+  elemento por grupo, en el orden de la solicitud.
+
+Desde la portada, pulsa **Elegir filtros** para ir al formulario. Puedes
+buscar asignaturas por nombre o código y seleccionar varias. Las asignaturas
+marcadas se incluyen aunque queden fuera de la búsqueda. Usa
+**Restablecer filtros** para volver a la consulta inicial.
+
+Una selección vacía incluye todas las asignaturas y las partidas sin grupo.
+El primer evento observado determina si la partida está dentro del intervalo
+(inicio inclusivo y fin exclusivo). Se analiza su traza completa, incluidos
+abandonos y eventos posteriores al fin, salvo partidas de depuración o casos
+descartados por incoherencias. Cada actividad combina verbo y objeto. Se
+muestran aristas con frecuencia absoluta igual o superior al umbral y sus
+recuentos originales. Las actividades sin aristas en el grafo original se
+pueden ver como nodos aislados.
+
+El resumen indica las partidas, los eventos y las actividades analizadas,
+junto con cuántos pares consecutivos distintos quedaron visibles. Si faltan
+transiciones, el visor indica si la selección está vacía, si las partidas
+contienen actividades aisladas o si el umbral ocultó las aristas.
+
+Abre **Transiciones** para consultar origen, destino y frecuencia, ordenados
+por apariciones. **Descargar CSV** exporta las filas visibles en UTF-8 con
+separador de punto y coma.
+
+Para estudiar dos asignaturas por separado, selecciónalas y marca
+**Comparar dos asignaturas** antes de pulsar **Generar grafo**. Verás un
+grafo, un resumen y una tabla por asignatura con las mismas fechas y umbral.
+Cada porcentaje divide las partidas de esa asignatura que contienen la
+transición al menos una vez por el total de partidas de la asignatura
+incluidas en la consulta. Varias apariciones dentro de una partida siguen
+sumando a la frecuencia. Cada tarjeta permite inspeccionar o descargar su
+grafo y descargar su tabla.
+
+Cada grafo se encuadra automáticamente al generarse. Usa **−** y **+** para
+cambiar la escala, **Ajustar** para ver el grafo entero y **100 %** para volver
+al tamaño original. Si el grafo supera el espacio visible, arrástralo con el
+ratón, desliza en una pantalla táctil o enfoca el grafo y usa las flechas.
+Usa **Ampliar vista** para que el grafo ocupe toda la ventana del visor.
+**Cerrar vista** o **Esc** te devuelve al área de trabajo.
+La descarga conserva el SVG original.
+
+En pantallas estrechas, al generar un grafo el visor acerca el resultado
+cuando queda más abajo. Puedes cancelar mientras la consulta está en curso.
+Si no hay partidas, **Revisar filtros** vuelve al formulario. La entrada
+del personaje, la espera y la aparición del grafo respetan la preferencia
+del dispositivo de reducir el movimiento.
+
+### Probar el filtro de asignaturas
+
+Usa el LRS local de pruebas y abre una partida por cada asignatura:
+
+1. Abre [test-visor-a](http://127.0.0.1:8888/?group=test-visor-a&lang=es),
+   pulsa **Empezar** y deja que se cargue la entrada.
+2. Repite con [test-visor-b](http://127.0.0.1:8888/?group=test-visor-b&lang=es)
+   en otra pestaña. Espera unos segundos para que el juego envíe los eventos xAPI.
+3. Recarga [el visor](http://127.0.0.1:8889/). Deja las fechas vacías y el
+   umbral en 1. Genera un grafo con cada grupo por separado y otro con ambos
+   marcados.
+
+Con una sola partida nueva por grupo y el mismo inicio, la transición del
+inicio a la entrada pesa 1 para cada grupo y 2 al seleccionarlos juntos. Con
+umbral 2 solo se conserva en la consulta conjunta. Usa identificadores nuevos
+si ya hay partidas con esos nombres y quieres reproducir esos pesos.
+
+Con las dos asignaturas marcadas, activa **Comparar dos asignaturas**. Con
+umbral 1, cada tarjeta muestra su propio grafo. Con umbral 2, cada tarjeta
+muestra cuántas transiciones oculta el umbral.
+
+El parámetro `group` etiqueta la asignatura en los eventos del juego. Puede
+usarse un identificador de pruebas con letras ASCII, números, guiones,
+puntos o guiones bajos sin añadirlo a `config.js`. El parámetro `set` permite
+cambiar el conjunto de retos si está habilitado. Basta con iniciar las
+partidas para comprobar el filtro, sin solicitar ayuda al tutor. Evita
+`?debug` porque el visor excluye esas partidas.
+
+Para ejecutar las pruebas sintéticas con PM4Py y Graphviz:
+
+```bash
+docker compose build viewer
+docker compose run --rm --no-deps viewer python -m unittest discover -s tests -v
+```
