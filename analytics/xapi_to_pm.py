@@ -18,7 +18,9 @@ data (catalog.js), so games logged by older versions are labelled the same way. 
 the game was played in (dfg.py --game-lang filters it).
 
 Usage:
-  docker compose run --rm analytics [--since 2026-10-01] [--group 1A] [--set css] [--lang en]
+  docker compose run --rm analytics [--since 2026-10-01] [--group 1A[,1B…]] [--set css[,html…]] [--lang en]
+--group and --set accept several comma-separated values; the games of all of
+them go to the same events.csv / events.xes.
 Output goes to analytics/out/. Endpoint and credentials come from the
 environment (LRS_ENDPOINT / LRS_API_KEY / LRS_API_SECRET, set by compose), and
 the extensions prefix (--vocab-ext) from XAPI_VOCAB_EXT.
@@ -260,6 +262,21 @@ def to_row(st, vocab_ext, lang, names, catalog):
     return row
 
 
+def comma_list(value):
+    """argparse type: "a, b,,c" -> ["a", "b", "c"]."""
+    items = [v.strip() for v in value.split(",") if v.strip()]
+    if not items:
+        raise argparse.ArgumentTypeError("expected one or more comma-separated values")
+    return items
+
+
+def warn_missing(kind, wanted, found):
+    """Tell which requested groups/sets have no events (a typo, or nobody played)."""
+    for name in wanted:
+        if name not in found:
+            print(f"Warning: no events for {kind} {name!r}", file=sys.stderr)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--endpoint", default=os.environ.get("LRS_ENDPOINT", "http://localhost:8081/xapi"))
@@ -268,8 +285,10 @@ def main():
     ap.add_argument("--since", type=xapi_timestamp,
                     help="ISO 8601 date/time, e.g. 2026-10-31 or 2026-10-31T09:00+01:00 (UTC if no zone)")
     ap.add_argument("--until", type=xapi_timestamp, help="ISO 8601 date/time (same format as --since)")
-    ap.add_argument("--group", help="keep only this ?group= value")
-    ap.add_argument("--set", help="keep only games played with this challenge set")
+    ap.add_argument("--group", type=comma_list,
+                    help="keep only these ?group= values (comma-separated, e.g. 1A,1B)")
+    ap.add_argument("--set", type=comma_list,
+                    help="keep only games played with these challenge sets (comma-separated)")
     ap.add_argument("--lang", default="es", choices=LANGS,
                     help="language of concept:name / activity_coarse (default: es)")
     ap.add_argument("--include-debug", action="store_true", help="keep games played with ?debug")
@@ -289,7 +308,8 @@ def main():
     if not args.include_debug:
         rows = [r for r in rows if not r["debug"]]
     if args.group:
-        rows = [r for r in rows if r["group"] == args.group]
+        rows = [r for r in rows if r["group"] in args.group]
+        warn_missing("group", args.group, {r["group"] for r in rows})
     if not rows:
         sys.exit("No Promptzilla statements matched.")
 
@@ -298,7 +318,8 @@ def main():
     df["set"] = df.groupby("case:concept:name")["set"].transform(
         lambda s: s.fillna(s.dropna().iloc[0]) if s.notna().any() else s)
     if args.set:
-        df = df[df["set"] == args.set]
+        df = df[df["set"].isin(args.set)]
+        warn_missing("set", args.set, set(df["set"]))
         if df.empty:
             sys.exit("No Promptzilla statements matched.")
     df["time:timestamp"] = pd.to_datetime(df["time:timestamp"], utc=True, format="ISO8601")

@@ -59,7 +59,7 @@ services:
     restart: unless-stopped
 
   # One-shot exporter (xAPI -> CSV/XES). Not started by `up`; run with:
-  #   docker compose run --rm analytics [--group 1A] [--since 2026-10-01]
+  #   docker compose run --rm analytics [--group 1A[,1B…]] [--since 2026-10-01]
   analytics:
     build: ./analytics
     image: promptzilla-analytics

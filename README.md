@@ -341,6 +341,14 @@ docker compose run --rm analytics [--group 1A] [--set css] [--since 2026-10-01] 
 # → analytics/out/events.csv and analytics/out/events.xes
 ```
 
+`--group` and `--set` accept several comma-separated values, exported together
+into one log (the `group` and `set` columns tell them apart); a value with no
+events prints a warning:
+
+```bash
+docker compose run --rm analytics --group 1A,1B --out-dir first-year
+```
+
 The first run builds the image. Output files belong to the owner of
 `analytics/out/`, with no extra configuration.
 
