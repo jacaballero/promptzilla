@@ -419,13 +419,17 @@ grupo. Marca **Compare groups** para obtener un grafo y tablas por grupo con
 los mismos filtros. La cobertura indica qué porcentaje de las partidas del
 grupo incluyó cada transición al menos una vez.
 
+Elige **Language / Idioma** en la cabecera para cambiar entre inglés y español.
+El navegador guarda tu elección. Al cambiar de idioma, se actualizan las
+etiquetas del grafo y de las descargas con los mismos filtros y exclusiones.
+
 El primer evento observado de la partida determina si entra en el intervalo
 (inicio inclusivo y fin exclusivo). El visor incluye abandonos y eventos
 posteriores a `completed`, y excluye las partidas de depuración y las trazas
 que detecta como incoherentes. **Fine** distingue los objetos concretos, como
-cada pregunta. **Coarse** agrupa por verbo y tipo de objeto. La interfaz
-utiliza inglés y prioriza las etiquetas en inglés del log. Para eventos
-antiguos puede aparecer la etiqueta disponible en otro idioma.
+cada pregunta. **Coarse** agrupa por verbo y tipo de objeto. Las etiquetas del
+log priorizan el idioma elegido. Para eventos antiguos puede aparecer la
+etiqueta disponible en otro idioma.
 
 **Exclude activities** recupera las actividades de los grupos, fechas y
 granularidad seleccionados. **Apply filter** quita los eventos marcados del
