@@ -1,6 +1,7 @@
 import { createComparisonView } from "./compare-view.js";
 import { attachSvgDownload, mountGraph } from "./graph-view.js";
 import { parseResultPayload, renderActivities, renderSummary, renderTransitions, resultStatus, validateActivities } from "./results-view.js";
+import { formatNumber, getLanguage, setLanguage, t } from "./viewer-language.js";
 
 const byId = id => document.getElementById(id);
 const form = byId("filters-form");
@@ -22,8 +23,8 @@ const clearActivities = byId("clear-activity-filter");
 const comparison = createComparisonView(byId("comparison-view"));
 const tabs = Array.from(byId("result-tabs").querySelectorAll('[role="tab"]'));
 const selectedGroups = () => Array.from(groupList.querySelectorAll("input:checked"), input => input.value);
-const number = new Intl.NumberFormat("en");
 const initialSummary = byId("result-summary").textContent;
+const languageSelect = byId("viewer-language");
 const groupLabels = new Map();
 let exclusions = new Map();
 let activityController;
@@ -31,13 +32,15 @@ let queryController;
 let graph;
 let releaseDownload;
 let transitions;
+let groupLoadError;
+let hasQuery = false;
 
 function showState(state, title, description, announcement = description) {
   const placeholder = byId("result-placeholder");
   placeholder.hidden = false;
   placeholder.dataset.state = state;
-  byId("state-title").textContent = title;
-  byId("state-description").textContent = description;
+  byId("state-title").textContent = t(title);
+  byId("state-description").textContent = t(description);
   byId("empty-adjust-filters").hidden = state !== "empty";
   showFeedback(announcement, state);
 }
@@ -47,7 +50,7 @@ function showFeedback(message, state = "ready") {
   feedback.classList.toggle("is-error", state === "error");
   feedback.classList.toggle("is-loading", state === "loading");
   feedback.setAttribute("role", state === "error" ? "alert" : "status");
-  feedback.textContent = message;
+  feedback.textContent = t(message);
 }
 
 function busy(value) {
@@ -88,11 +91,12 @@ function clearResult() {
 }
 
 function invalidate(title = "Filters changed", description = "Generate a graph to see this selection.") {
+  hasQuery = false;
   queryController?.abort();
   queryController = null;
   busy(false);
   clearResult();
-  byId("result-summary").textContent = initialSummary;
+  byId("result-summary").textContent = t(initialSummary);
   showState("idle", title, description);
 }
 
@@ -116,7 +120,7 @@ expand.addEventListener("click", () => {
   resultPanel.querySelector(".result-header").append(expand);
   graphDialog.showModal();
   expand.setAttribute("aria-expanded", "true");
-  byId("fullscreen-label").textContent = "Close view";
+  byId("fullscreen-label").textContent = t("Close view");
   expand.focus();
   graph?.resize();
 });
@@ -125,7 +129,7 @@ graphDialog.addEventListener("close", () => {
   graphDialog.before(resultPanel);
   graphControls.append(expand);
   expand.setAttribute("aria-expanded", "false");
-  byId("fullscreen-label").textContent = "Expand view";
+  byId("fullscreen-label").textContent = t("Expand view");
   if (!graphControls.hidden) (tabs.find(tab => tab.tabIndex === 0) === tabs[0] ? expand : tabs.find(tab => tab.tabIndex === 0)).focus();
   graph?.resize();
 });
@@ -147,21 +151,23 @@ function searchGroups() {
     if (!option.hidden) visible += 1;
     else if (option.querySelector("input").checked) hiddenSelected += 1;
   }
-  byId("group-search-status").textContent = match && groupList.children.length
-    ? `${visible} matching groups. ${hiddenSelected ? `${hiddenSelected} selected outside this search.` : ""}` : "";
+  const messages = [t("{count} matching groups.", { count: formatNumber(visible) })];
+  if (hiddenSelected) messages.push(t("{count} selected outside this search.", { count: formatNumber(hiddenSelected) }));
+  byId("group-search-status").textContent = match && groupList.children.length ? messages.join(" ") : "";
 }
 
 function updateGroups() {
   const count = selectedGroups().length;
   byId("clear-groups").disabled = !count;
   const invalidCompare = compare.checked && (count < 2 || count > 8);
-  compare.setCustomValidity(invalidCompare ? "Select 2 to 8 groups to compare." : "");
+  compare.setCustomValidity(invalidCompare ? t("Select 2 to 8 groups to compare.") : "");
   byId("compare-hint").textContent = invalidCompare ? compare.validationMessage : compare.checked
-    ? "Each group uses the same dates, granularity and filters." : "Selected groups are combined in one graph.";
+    ? t("Each group uses the same dates, granularity and filters.") : t("Selected groups are combined in one graph.");
   const message = byId("groups-message");
-  if (!message.classList.contains("is-error") && groupList.getAttribute("aria-busy") !== "true") {
-    message.textContent = count ? `${count} selected.` : groupList.children.length ? "All groups." : "No groups recorded yet.";
-  }
+  if (groupList.getAttribute("aria-busy") === "true") message.textContent = t("Loading groups…");
+  else if (groupLoadError) message.textContent = friendlyError(groupLoadError);
+  else if (count) message.textContent = t("{count} selected.", { count: formatNumber(count) });
+  else message.textContent = t(groupList.children.length ? "All groups." : "No groups recorded yet.");
   searchGroups();
 }
 
@@ -180,8 +186,9 @@ function checkbox(value, label) {
 async function loadGroups() {
   const message = byId("groups-message");
   const retry = byId("retry-groups");
+  groupLoadError = null;
   message.classList.remove("is-error");
-  message.textContent = "Loading groups…";
+  message.textContent = t("Loading groups…");
   retry.hidden = true;
   groupList.setAttribute("aria-busy", "true");
   try {
@@ -203,8 +210,8 @@ async function loadGroups() {
     groupSearch.closest(".group-search").hidden = !groupLabels.size;
     if (selected.size !== selectedGroups().length) invalidate();
   } catch (error) {
+    groupLoadError = error;
     message.classList.add("is-error");
-    message.textContent = friendlyError(error);
     retry.hidden = false;
   } finally {
     groupList.setAttribute("aria-busy", "false");
@@ -218,7 +225,7 @@ function readDate(input) {
   const parts = input.value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/);
   const actual = [date.getFullYear(), date.getMonth() + 1, date.getDate(), date.getHours(), date.getMinutes(), date.getSeconds()];
   if (!parts || actual.some((value, index) => value !== Number(parts[index + 1] || 0))) {
-    input.setCustomValidity("Enter a valid date and time in your browser’s time zone.");
+    input.setCustomValidity(t("Enter a valid date and time in your browser’s time zone."));
     return null;
   }
   return date;
@@ -232,13 +239,13 @@ function filters() {
   [start, end, threshold].forEach(input => input.setCustomValidity(""));
   const from = readDate(start);
   const to = readDate(end);
-  if (from && to && from >= to) end.setCustomValidity("The end date must be after the start date.");
+  if (from && to && from >= to) end.setCustomValidity(t("The end date must be after the start date."));
   if (!Number.isSafeInteger(threshold.valueAsNumber) || threshold.valueAsNumber < 1) {
-    threshold.setCustomValidity("Enter a whole number of at least 1.");
+    threshold.setCustomValidity(t("Enter a whole number of at least 1."));
   }
   if (!form.reportValidity()) return null;
   return { groups: selectedGroups(), start: from?.toISOString() ?? null, end: to?.toISOString() ?? null,
-    threshold: threshold.valueAsNumber, granularity: granularity.value, language: "en",
+    threshold: threshold.valueAsNumber, granularity: granularity.value, language: getLanguage(),
     exclude_activities: [...exclusions.keys()] };
 }
 
@@ -251,20 +258,23 @@ async function fetchJson(url, { signal, body } = {}) {
   if (response.status === 503) throw new Error("The viewer could not prepare the SVG export. Try a smaller selection.");
   if (!response.ok) {
     const data = await response.json().catch(() => null);
-    throw new Error(response.status === 422 && typeof data?.detail === "string" ? data.detail : `The request failed (HTTP ${response.status}).`);
+    if (response.status === 422 && typeof data?.detail === "string") throw new Error(data.detail);
+    const error = new Error("The request failed (HTTP {status}).");
+    error.status = response.status;
+    throw error;
   }
   return response.json();
 }
 
 function friendlyError(error) {
-  if (error.name === "TimeoutError") return "The request timed out. Narrow the selection and try again.";
-  if (error instanceof TypeError) return "Could not reach the viewer. Check that the service is running.";
-  return error.message;
+  if (error.name === "TimeoutError") return t("The request timed out. Narrow the selection and try again.");
+  if (error instanceof TypeError) return t("Could not reach the viewer. Check that the service is running.");
+  return t(error.message, { status: error.status });
 }
 
 function updateExclusions() {
   byId("activity-filter-summary").textContent = exclusions.size
-    ? `${number.format(exclusions.size)} activities excluded.` : "All activities included.";
+    ? t("Activities excluded: {count}.", { count: formatNumber(exclusions.size) }) : t("All activities included.");
 }
 
 byId("open-activity-filter").addEventListener("click", async () => {
@@ -276,7 +286,7 @@ byId("open-activity-filter").addEventListener("click", async () => {
   applyActivities.disabled = true;
   clearActivities.disabled = true;
   activityOptions.replaceChildren();
-  status.textContent = "Loading activities from the selected log…";
+  status.textContent = t("Loading activities from the selected log…");
   activityDialog.returnValue = "cancel";
   activityDialog.showModal();
   try {
@@ -290,14 +300,14 @@ byId("open-activity-filter").addEventListener("click", async () => {
     }
     const fragment = document.createDocumentFragment();
     for (const item of items.values()) {
-      const row = checkbox(item.id, `${item.label} (${number.format(item.frequency)})`);
+      const row = checkbox(item.id, `${item.label} (${formatNumber(item.frequency)})`);
       const input = row.querySelector("input");
       input.checked = exclusions.has(item.id);
       input.dataset.label = item.label;
       fragment.append(row);
     }
     activityOptions.append(fragment);
-    status.textContent = items.size ? "Select the activities to exclude." : "No activities found for these filters.";
+    status.textContent = t(items.size ? "Select the activities to exclude." : "No activities found for these filters.");
     applyActivities.disabled = !items.size;
     clearActivities.disabled = !items.size;
   } catch (error) {
@@ -308,12 +318,12 @@ byId("open-activity-filter").addEventListener("click", async () => {
 clearActivities.addEventListener("click", () => {
   activityOptions.querySelectorAll("input:checked").forEach(input => { input.checked = false; });
   applyActivities.disabled = false;
-  byId("activity-filter-status").textContent = "Select the activities to exclude.";
+  byId("activity-filter-status").textContent = t("Select the activities to exclude.");
 });
 activityOptions.addEventListener("change", () => {
   applyActivities.disabled = activityOptions.querySelectorAll("input:checked").length > 4000;
-  byId("activity-filter-status").textContent = applyActivities.disabled
-    ? "Select no more than 4,000 activities." : "Select the activities to exclude.";
+  byId("activity-filter-status").textContent = t(applyActivities.disabled
+    ? "Select no more than 4,000 activities." : "Select the activities to exclude.");
 });
 activityDialog.addEventListener("close", () => {
   if (activityDialog.open) return;
@@ -325,24 +335,26 @@ activityDialog.addEventListener("close", () => {
   form.requestSubmit();
 });
 
-async function generateGraph(event) {
-  event.preventDefault();
+async function generateGraph(event, tab = 0) {
+  event?.preventDefault();
   const body = filters();
   if (!body) return;
   const comparing = compare.checked;
   invalidate();
+  hasQuery = true;
   const controller = new AbortController();
   queryController = controller;
   busy(true);
-  const groups = body.groups.map(group => groupLabels.get(group) || group).join(", ") || "All groups";
-  const scope = [groups, body.granularity === "fine" ? "Fine" : "Coarse", `Minimum frequency ${body.threshold}`];
-  const dateFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
-  if (body.start) scope.push(`From ${dateFormat.format(new Date(body.start))}`);
-  if (body.end) scope.push(`Until ${dateFormat.format(new Date(body.end))}`);
-  if (exclusions.size) scope.push(`${number.format(exclusions.size)} activities excluded`);
+  const groups = body.groups.map(group => groupLabels.get(group) || group).join(", ") || t("All groups");
+  const scope = [groups, t(body.granularity === "fine" ? "Fine" : "Coarse"),
+    t("Minimum frequency {count}", { count: formatNumber(body.threshold) })];
+  const dateFormat = new Intl.DateTimeFormat(getLanguage(), { dateStyle: "medium", timeStyle: "short" });
+  if (body.start) scope.push(t("From {date}", { date: dateFormat.format(new Date(body.start)) }));
+  if (body.end) scope.push(t("Until {date}", { date: dateFormat.format(new Date(body.end)) }));
+  if (exclusions.size) scope.push(t("Activities excluded: {count}", { count: formatNumber(exclusions.size) }));
   byId("result-summary").textContent = scope.join(" · ");
   showState("loading", "Generating the graph…", "Counting activities and transitions in selected sessions.");
-  if (matchMedia("(max-width: 800px)").matches && byId("graph-viewport").getBoundingClientRect().top > innerHeight) {
+  if (event && matchMedia("(max-width: 800px)").matches && byId("graph-viewport").getBoundingClientRect().top > innerHeight) {
     form.querySelector(".form-actions").scrollIntoView({ block: "start" });
   }
   try {
@@ -375,9 +387,10 @@ async function generateGraph(event) {
     graphControls.hidden = false;
     expand.hidden = false;
     graph = mountGraph(graphContainer, result.graph, level => {
-      byId("zoom-level").textContent = `${number.format(Math.round(level * 1000) / 10)} %`;
+      byId("zoom-level").textContent = `${formatNumber(Math.round(level * 1000) / 10)} %`;
     });
     releaseDownload = attachSvgDownload(byId("download-svg"), result.svg);
+    chooseTab(tab);
     showFeedback(status.announcement);
   } catch (error) {
     if (queryController !== controller) return;
@@ -420,6 +433,24 @@ byId("reset-filters").addEventListener("click", () => {
 });
 cancel.addEventListener("click", () => invalidate("Query cancelled", "Adjust filters or generate the graph again."));
 byId("retry-groups").addEventListener("click", loadGroups);
-byId("timezone-label").textContent = `Browser time zone: ${Intl.DateTimeFormat().resolvedOptions().timeZone || "local time"}.`;
-updateGroups();
+function updateLanguage(language) {
+  const tab = tabs.findIndex(element => element.tabIndex === 0);
+  setLanguage(language);
+  languageSelect.value = getLanguage();
+  byId("fullscreen-label").textContent = t(graphDialog.open ? "Close view" : "Expand view");
+  byId("timezone-label").textContent = t("Browser time zone: {zone}.", {
+    zone: Intl.DateTimeFormat().resolvedOptions().timeZone || t("local time")
+  });
+  comparison.updateLanguage();
+  updateGroups();
+  updateExclusions();
+  if (hasQuery) generateGraph(null, Math.max(0, tab));
+  else {
+    byId("result-summary").textContent = t(initialSummary);
+    showState("idle", "Generate a session graph", "Generate a graph for all sessions or narrow the selection with filters.", "Ready to query sessions.");
+  }
+}
+
+languageSelect.addEventListener("change", () => updateLanguage(languageSelect.value));
+updateLanguage(getLanguage());
 loadGroups();

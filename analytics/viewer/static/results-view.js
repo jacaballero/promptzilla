@@ -1,6 +1,5 @@
-"use strict";
+import { formatNumber, getLanguage, t } from "./viewer-language.js";
 
-const countFormat = new Intl.NumberFormat("en");
 const summaryKeys = ["cases", "events", "activities", "total_transitions", "visible_transitions"];
 
 export function validateSummary(summary) {
@@ -39,19 +38,19 @@ export function renderActivities(container, activities) {
   const table = document.createElement("table");
   table.className = "transition-table";
   const caption = table.createCaption();
-  caption.textContent = "Activity frequencies in the filtered log";
+  caption.textContent = t("Activity frequencies in the filtered log");
   const header = table.createTHead().insertRow();
   for (const label of ["Activity", "Occurrences"]) {
     const column = document.createElement("th");
     column.scope = "col";
-    column.textContent = label;
+    column.textContent = t(label);
     header.append(column);
   }
   const body = table.createTBody();
   for (const activity of activities) {
     const row = body.insertRow();
     row.insertCell().textContent = activity.label;
-    row.insertCell().textContent = countFormat.format(activity.frequency);
+    row.insertCell().textContent = formatNumber(activity.frequency);
   }
   const scroller = document.createElement("div");
   scroller.className = "transition-table-scroll";
@@ -63,16 +62,17 @@ export function renderActivities(container, activities) {
 }
 
 const transitionViews = new WeakMap();
-const transitionCollator = new Intl.Collator("en", { numeric: true, sensitivity: "variant" });
-const coverageFormat = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
+const coverageFormat = Object.fromEntries(["en", "es"].map(language =>
+  [language, new Intl.NumberFormat(language, { maximumFractionDigits: 2 })]));
 
 function formatCoverage(cases, totalCases) {
-  return coverageFormat.format(cases / totalCases * 100);
+  return coverageFormat[getLanguage()].format(cases / totalCases * 100);
 }
 
 export function validateTransitions(transitions, summary) {
   const counts = validateSummary(summary);
   if (!Array.isArray(transitions) || transitions.length !== counts.visible_transitions) throw new Error("The transition list does not match the summary.");
+  const transitionCollator = new Intl.Collator(getLanguage(), { numeric: true, sensitivity: "variant" });
   return transitions.map(row => {
     if (!row || typeof row.source !== "string" || !row.source || typeof row.target !== "string" || !row.target || !Number.isSafeInteger(row.frequency) || row.frequency < 1 || !Number.isSafeInteger(row.cases) || row.cases < 1 || row.cases > counts.cases || row.cases > row.frequency) throw new Error("The server returned an invalid transition.");
     return { source: row.source, target: row.target, frequency: row.frequency, cases: row.cases };
@@ -98,7 +98,7 @@ export function createCsvBlob(transitions, summary, { groupLabel = null, showCov
     if (groupLabel !== null) record.unshift(String(groupLabel));
     return record;
   });
-  const text = "\uFEFF" + [headers, ...records].map(record => record.map(csvCell).join(";")).join("\r\n") + "\r\n";
+  const text = "\uFEFF" + [headers.map(label => t(label)), ...records].map(record => record.map(csvCell).join(";")).join("\r\n") + "\r\n";
   return new Blob([text], { type: "text/csv;charset=utf-8" });
 }
 
@@ -108,7 +108,7 @@ export function renderTransitions(container, transitions, summary, { groupLabel 
   transitionViews.get(container)?.destroy();
   const root = document.createElement("section");
   root.className = "transition-details";
-  const caption = groupLabel === null ? "Visible transitions" : `Visible transitions · ${groupLabel}`;
+  const caption = t("Visible transitions") + (groupLabel === null ? "" : ` · ${groupLabel}`);
   root.setAttribute("aria-label", caption);
   let csvUrl = null;
   let csvLink = null;
@@ -137,17 +137,17 @@ export function renderTransitions(container, transitions, summary, { groupLabel 
       toolbar.className = "transition-toolbar";
       root.append(toolbar);
     }
-    csvLink.textContent = "Download CSV";
+    csvLink.textContent = t("Download CSV");
     csvLink.download = String(csvFilename).replace(/[<>:"/\\|?*\u0000-\u001F]/g, "_").slice(0, 180) || "promptzilla-transitions.csv";
     toolbar.append(csvLink);
     const help = document.createElement("p");
     help.className = "transition-help";
-    help.textContent = showCoverage ? "Occurrences count every transition. Coverage counts the sessions that contain it." : "The table and CSV include transitions that meet the minimum frequency.";
+    help.textContent = t(showCoverage ? "Occurrences count every transition. Coverage counts the sessions that contain it." : "The table and CSV include transitions that meet the minimum frequency.");
     const scroller = document.createElement("div");
     scroller.className = "transition-table-scroll";
     scroller.tabIndex = 0;
     scroller.setAttribute("role", "region");
-    scroller.setAttribute("aria-label", `Scrollable table: ${caption}`);
+    scroller.setAttribute("aria-label", t("Scrollable table: {caption}", { caption }));
     const table = document.createElement("table");
     table.className = "transition-table";
     const tableCaption = document.createElement("caption");
@@ -157,7 +157,7 @@ export function renderTransitions(container, transitions, summary, { groupLabel 
     ["Source", "Target", showCoverage ? "Occurrences" : "Frequency", ...(showCoverage ? ["% of sessions"] : [])].forEach((label, index) => {
       const cell = document.createElement("th");
       cell.scope = "col";
-      cell.textContent = label;
+      cell.textContent = t(label);
       if (index >= 2) cell.className = "transition-number";
       if (index === 2) cell.setAttribute("aria-sort", "descending");
       if (index === 3) cell.classList.add("transition-coverage");
@@ -167,7 +167,7 @@ export function renderTransitions(container, transitions, summary, { groupLabel 
     const body = document.createElement("tbody");
     rows.forEach(row => {
       const tr = document.createElement("tr");
-      const values = [row.source, row.target, countFormat.format(row.frequency)];
+      const values = [row.source, row.target, formatNumber(row.frequency)];
       if (showCoverage) values.push(formatCoverage(row.cases, counts.cases) + " %");
       values.forEach((value, index) => {
         const cell = document.createElement("td");
@@ -176,7 +176,7 @@ export function renderTransitions(container, transitions, summary, { groupLabel 
         if (index === 3) {
           cell.classList.add("transition-coverage");
           const detail = document.createElement("small");
-          detail.textContent = countFormat.format(row.cases) + " of " + countFormat.format(counts.cases);
+          detail.textContent = t("{count} of {total}", { count: formatNumber(row.cases), total: formatNumber(counts.cases) });
           cell.append(detail);
         }
         tr.append(cell);
@@ -186,7 +186,7 @@ export function renderTransitions(container, transitions, summary, { groupLabel 
     table.append(tableCaption, head, body);
     scroller.append(table);
     root.append(help, scroller);
-    csvLink.title = "UTF-8 CSV with semicolon separators";
+    csvLink.title = t("UTF-8 CSV with semicolon separators");
     csvUrl = URL.createObjectURL(createCsvBlob(rows, counts, { groupLabel, showCoverage }));
     csvLink.href = csvUrl;
   }
@@ -197,15 +197,22 @@ export function renderTransitions(container, transitions, summary, { groupLabel 
 
 export function describeSummary(summary) {
   const counts = validateSummary(summary);
-  return `${countFormat.format(counts.cases)} ${counts.cases === 1 ? "session" : "sessions"}, ${countFormat.format(counts.events)} ${counts.events === 1 ? "event" : "events"} and ${countFormat.format(counts.visible_transitions)} of ${countFormat.format(counts.total_transitions)} distinct transitions visible.`;
+  return t("Sessions: {cases}. Events: {events}. Visible transitions: {visible} of {total}.", {
+    cases: formatNumber(counts.cases), events: formatNumber(counts.events),
+    visible: formatNumber(counts.visible_transitions), total: formatNumber(counts.total_transitions)
+  });
 }
 
 export function resultStatus(result) {
   const summary = validateSummary(result.summary);
-  if (!summary.cases) return { kind: "empty", title: "No sessions with retained events", description: "Adjust the dates, groups or excluded activities.", announcement: "Query returned no sessions." };
-  if (!summary.total_transitions) return { kind: "isolated", title: "No consecutive activities", description: "Each retained session contains a single activity.", announcement: `There are no consecutive activities. ${describeSummary(summary)}` };
-  if (!summary.visible_transitions) return { kind: "filtered", title: "The threshold hides all activity transitions", description: "Lower the minimum frequency to see activity transitions.", announcement: `The threshold hides all activity transitions. ${describeSummary(summary)}` };
-  return { kind: "ready", title: "Graph ready", description: "Edge labels show occurrence counts.", announcement: `Graph ready. ${describeSummary(summary)}` };
+  if (!summary.cases) return { kind: "empty", title: t("No sessions with retained events"), description: t("Adjust the dates, groups or excluded activities."), announcement: t("Query returned no sessions.") };
+  if (!summary.total_transitions) return { kind: "isolated", title: t("No consecutive activities"), description: t("Each retained session contains a single activity."), announcement: `${t("There are no consecutive activities.")} ${describeSummary(summary)}` };
+  if (!summary.visible_transitions) {
+    const title = t("The threshold hides all activity transitions");
+    return { kind: "filtered", title, description: t("Lower the minimum frequency to see activity transitions."), announcement: `${title}. ${describeSummary(summary)}` };
+  }
+  const title = t("Graph ready");
+  return { kind: "ready", title, description: t("Edge labels show occurrence counts."), announcement: `${title}. ${describeSummary(summary)}` };
 }
 
 export function renderSummary(container, summary, { groupLabel = null, includeActivities = true } = {}) {
@@ -219,22 +226,23 @@ export function renderSummary(container, summary, { groupLabel = null, includeAc
   }
   const list = document.createElement("dl");
   list.className = "result-statistics";
-  list.setAttribute("aria-label", groupLabel === null ? "Selected sessions summary" : `Summary for ${groupLabel}`);
+  list.setAttribute("aria-label", groupLabel === null ? t("Selected sessions summary") : t("Summary for {group}", { group: groupLabel }));
+  const visible = { count: formatNumber(counts.visible_transitions), total: formatNumber(counts.total_transitions) };
   const metrics = [
-    { label: "Sessions", value: countFormat.format(counts.cases) },
-    { label: "Events", value: countFormat.format(counts.events) },
-    ...(includeActivities ? [{ label: "Activities", value: countFormat.format(counts.activities) }] : []),
-    { label: "Visible transitions", value: `${countFormat.format(counts.visible_transitions)} of ${countFormat.format(counts.total_transitions)}`, description: `${countFormat.format(counts.visible_transitions)} of ${countFormat.format(counts.total_transitions)} distinct directed activity pairs` }
+    { label: "Sessions", value: formatNumber(counts.cases) },
+    { label: "Events", value: formatNumber(counts.events) },
+    ...(includeActivities ? [{ label: "Activities", value: formatNumber(counts.activities) }] : []),
+    { label: "Visible transitions", value: t("{count} of {total}", visible), description: t("{count} of {total} distinct directed activity pairs", visible) }
   ];
   metrics.forEach(metric => {
     const item = document.createElement("div");
     item.className = "summary-metric";
     const label = document.createElement("dt");
-    label.textContent = metric.label;
+    label.textContent = t(metric.label);
     const value = document.createElement("dd");
     value.textContent = metric.value;
     if (metric.description) {
-      label.title = "Distinct pairs of consecutive activities. Edge labels show their occurrence counts.";
+      label.title = t("Distinct pairs of consecutive activities. Edge labels show their occurrence counts.");
       value.setAttribute("aria-label", metric.description);
     }
     item.append(label, value);

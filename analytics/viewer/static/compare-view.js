@@ -1,5 +1,6 @@
 import { attachSvgDownload, mountGraph } from "./graph-view.js";
 import { renderActivities, renderSummary, renderTransitions, resultStatus } from "./results-view.js";
+import { t } from "./viewer-language.js";
 
 function node(tag, className = "", text = "") {
   const element = document.createElement(tag);
@@ -72,9 +73,9 @@ export function createComparisonView(container) {
 
       const preview = node("div", "comparison-preview cytoscape-graph");
       preview.setAttribute("role", "region");
-      preview.setAttribute("aria-label", `Interactive graph for ${label}`);
+      preview.setAttribute("aria-label", t("Interactive graph for {group}", { group: label }));
       const actions = node("div", "comparison-card-actions");
-      const expand = node("button", "secondary-button compare-inspect-button", "Expand graph");
+      const expand = node("button", "secondary-button compare-inspect-button", t("Expand graph"));
       expand.type = "button";
       expand.setAttribute("aria-haspopup", "dialog");
       expand.addEventListener("click", () => {
@@ -84,7 +85,7 @@ export function createComparisonView(container) {
         inspected = mountGraph(viewport, result.graph);
         close.focus();
       });
-      const download = node("a", "text-button comparison-download", "Download SVG");
+      const download = node("a", "text-button comparison-download", t("Download SVG"));
       download.download = `promptzilla-${result.group}.svg`;
       actions.append(expand, download);
       dispose.push(attachSvgDownload(download, result.svg));
@@ -97,12 +98,20 @@ export function createComparisonView(container) {
       const activities = node("details", "comparison-transitions");
       const activityTable = node("div");
       renderActivities(activityTable, result.activities);
-      activities.append(node("summary", "text-button", "Activity frequencies"), activityTable);
+      activities.append(node("summary", "text-button", t("Activity frequencies")), activityTable);
       card.append(preview, actions, transitions, activities);
       const graph = mountGraph(preview, result.graph);
       dispose.push(() => graph.destroy());
     });
   }
 
-  return { render, clear };
+  function updateLanguage() {
+    close.textContent = t("Close view");
+    zoomIn.textContent = t("Zoom in");
+    zoomOut.textContent = t("Zoom out");
+    fit.textContent = t("Fit");
+    viewport.setAttribute("aria-label", t("Interactive group graph"));
+  }
+
+  return { render, clear, updateLanguage };
 }

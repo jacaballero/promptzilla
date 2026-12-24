@@ -1,6 +1,5 @@
 import cytoscape from "./vendor/cytoscape.esm.min.mjs";
-
-const number = new Intl.NumberFormat("en");
+import { formatNumber } from "./viewer-language.js";
 const style = [
   { selector: "node", style: {
     "label": "data(text)", "text-wrap": "wrap", "text-max-width": 138,
@@ -38,12 +37,12 @@ export function mountGraph(container, graph, onZoom = () => {}) {
     userZoomingEnabled: false, minZoom: 0.001, maxZoom: 3,
     elements: {
       nodes: graph.nodes.map(node => ({
-        data: { id: node.id, text: `${node.label}\n${number.format(node.frequency)}`,
+        data: { id: node.id, text: `${node.label}\n${formatNumber(node.frequency)}`,
           height: Math.max(50, Math.ceil(node.label.length / 19) * 16 + 32) },
         classes: node.kind === "activity" ? "" : "boundary"
       })),
       edges: graph.edges.map((edge, index) => ({
-        data: { ...edge, id: `edge-${index}`, frequency: number.format(edge.frequency) },
+        data: { ...edge, id: `edge-${index}`, frequency: formatNumber(edge.frequency) },
         classes: edge.kind === "boundary" ? "boundary" : ""
       }))
     },

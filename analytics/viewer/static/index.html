@@ -4,15 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <meta name="description" content="Explore Promptzilla sessions with directly-follows graphs.">
-  <title>DFG Viewer · Promptzilla</title>
+  <meta name="description" content="Explore Promptzilla sessions with directly-follows graphs." data-i18n-attrs="content">
+  <title data-i18n>DFG Viewer · Promptzilla</title>
   <link rel="stylesheet" href="/static/viewer.css">
   <link rel="stylesheet" href="/static/hero.css">
   <link rel="stylesheet" href="/static/compare.css">
   <script type="module" src="/static/viewer.js"></script>
 </head>
 <body>
-  <a class="skip-link" href="#filters-title">Skip to filters</a>
+  <a class="skip-link" href="#filters-title" data-i18n>Skip to filters</a>
   <div class="page-shell">
     <header class="product-hero" aria-labelledby="hero-title">
       <div class="hero-topbar">
@@ -20,7 +20,14 @@
           <div class="hero-brand">
             <img src="/static/game/promptzilla-lime.png" alt="Promptzilla" width="727" height="415">
             <span class="hero-brand-divider" aria-hidden="true"></span>
-            <span class="hero-product-label">DFG Viewer</span>
+            <span class="hero-product-label" data-i18n>DFG Viewer</span>
+          </div>
+          <div class="viewer-language">
+            <label for="viewer-language" data-i18n>Language</label>
+            <select id="viewer-language">
+              <option value="en" lang="en">English</option>
+              <option value="es" lang="es">Español</option>
+            </select>
           </div>
         </div>
       </div>
@@ -28,9 +35,9 @@
         <div class="hero-scene" aria-hidden="true"></div>
         <div class="hero-inner">
           <div class="hero-copy">
-            <h1 id="hero-title">Explore <span>game sessions</span></h1>
-            <p class="hero-description">Choose groups and dates to see how players move through the game.</p>
-            <a class="hero-cta" href="#filters-title">Choose filters <span aria-hidden="true">↘</span></a>
+            <h1 id="hero-title"><span data-i18n>Explore</span> <span data-i18n>game sessions</span></h1>
+            <p class="hero-description" data-i18n>Choose groups and dates to see how players move through the game.</p>
+            <a class="hero-cta" href="#filters-title"><span data-i18n>Choose filters</span> <span aria-hidden="true">↘</span></a>
           </div>
           <div class="hero-stage" aria-hidden="true">
             <div class="hero-halo"></div>
@@ -50,73 +57,73 @@
     <main class="workspace">
       <aside class="filter-panel" aria-labelledby="filters-title">
         <div class="panel-heading">
-          <h2 id="filters-title" tabindex="-1">Filters</h2>
-          <button id="reset-filters" class="reset-filters text-button" type="button">Reset filters</button>
+          <h2 id="filters-title" tabindex="-1" data-i18n>Filters</h2>
+          <button id="reset-filters" class="reset-filters text-button" type="button" data-i18n>Reset filters</button>
         </div>
         <form id="filters-form" novalidate>
           <div class="filter-fields">
             <fieldset class="groups-fieldset" aria-describedby="groups-hint groups-message">
-              <legend>Groups</legend>
-              <p id="groups-hint" class="field-hint">Leave empty to include all groups and ungrouped sessions.</p>
+              <legend data-i18n>Groups</legend>
+              <p id="groups-hint" class="field-hint" data-i18n>Leave empty to include all groups and ungrouped sessions.</p>
               <div class="group-search" hidden>
-                <label for="group-search">Search groups</label>
+                <label for="group-search" data-i18n>Search groups</label>
                 <input id="group-search" type="search" autocomplete="off" placeholder="Name, code or question set"
-                  aria-controls="groups-list" aria-describedby="group-search-status">
+                  aria-controls="groups-list" aria-describedby="group-search-status" data-i18n-attrs="placeholder">
                 <p id="group-search-status" class="field-message" role="status" aria-live="polite" aria-atomic="true"></p>
               </div>
               <div id="groups-list" class="groups-list" aria-busy="true"></div>
               <p id="groups-message" class="field-message" role="status" aria-live="polite">Loading groups…</p>
               <div class="group-actions">
-                <button id="clear-groups" class="text-button" type="button" disabled>Clear selection</button>
-                <button id="retry-groups" class="text-button" type="button" hidden>Retry</button>
+                <button id="clear-groups" class="text-button" type="button" disabled data-i18n>Clear selection</button>
+                <button id="retry-groups" class="text-button" type="button" hidden data-i18n>Retry</button>
               </div>
               <div class="compare-mode">
                 <label class="compare-mode-label" for="compare-groups">
                   <input id="compare-groups" type="checkbox" aria-describedby="compare-hint">
-                  <span>Compare groups</span>
+                  <span data-i18n>Compare groups</span>
                 </label>
                 <p id="compare-hint" class="field-hint" role="status" aria-live="polite">Show one graph per selected group.</p>
               </div>
             </fieldset>
 
             <fieldset class="date-fieldset" aria-describedby="dates-hint timezone-label">
-              <legend>Session start</legend>
-              <p id="dates-hint" class="field-hint">From is inclusive and to is exclusive. Both are optional.</p>
+              <legend data-i18n>Session start</legend>
+              <p id="dates-hint" class="field-hint" data-i18n>From is inclusive and to is exclusive. Both are optional.</p>
               <div class="field">
-                <label for="start-date">From</label>
+                <label for="start-date" data-i18n>From</label>
                 <input id="start-date" name="start" type="datetime-local" step="1" aria-describedby="dates-hint timezone-label">
               </div>
               <div class="field">
-                <label for="end-date">To</label>
+                <label for="end-date" data-i18n>To</label>
                 <input id="end-date" name="end" type="datetime-local" step="1" aria-describedby="dates-hint timezone-label">
               </div>
               <p id="timezone-label" class="timezone-label">Browser time zone.</p>
             </fieldset>
 
             <div class="threshold-field field">
-              <label for="granularity">Activity granularity</label>
+              <label for="granularity" data-i18n>Activity granularity</label>
               <select id="granularity" name="granularity" aria-describedby="granularity-hint">
-                <option value="fine">Fine · specific activity</option>
-                <option value="coarse">Coarse · activity type</option>
+                <option value="fine" data-i18n>Fine · specific activity</option>
+                <option value="coarse" data-i18n>Coarse · activity type</option>
               </select>
-              <p id="granularity-hint" class="field-hint">Fine distinguishes individual questions. Coarse groups activities by type.</p>
+              <p id="granularity-hint" class="field-hint" data-i18n>Fine distinguishes individual questions. Coarse groups activities by type.</p>
             </div>
             <div class="field activity-filter-field">
-              <button id="open-activity-filter" class="secondary-button" type="button" aria-haspopup="dialog">Exclude activities</button>
+              <button id="open-activity-filter" class="secondary-button" type="button" aria-haspopup="dialog" data-i18n>Exclude activities</button>
               <p id="activity-filter-summary" class="field-hint" role="status">All activities included.</p>
             </div>
             <div class="threshold-field field">
-              <label for="threshold">Minimum frequency</label>
+              <label for="threshold" data-i18n>Minimum frequency</label>
               <div class="threshold-control">
                 <input id="threshold" name="threshold" type="number" min="1" step="1" value="1" required inputmode="numeric" aria-describedby="threshold-hint">
-                <span aria-hidden="true">occurrences</span>
+                <span aria-hidden="true" data-i18n>occurrences</span>
               </div>
-              <p id="threshold-hint" class="field-hint">Hide activity transitions below this count.</p>
+              <p id="threshold-hint" class="field-hint" data-i18n>Hide activity transitions below this count.</p>
             </div>
           </div>
           <div class="form-actions">
-            <button id="generate-button" class="primary-button" type="submit">Generate graph <span aria-hidden="true">→</span></button>
-            <button id="cancel-button" class="secondary-button" type="button" hidden>Cancel query</button>
+            <button id="generate-button" class="primary-button" type="submit"><span data-i18n>Generate graph</span> <span aria-hidden="true">→</span></button>
+            <button id="cancel-button" class="secondary-button" type="button" hidden data-i18n>Cancel query</button>
           </div>
         </form>
       </aside>
@@ -124,32 +131,32 @@
       <section id="results" class="result-panel" aria-labelledby="results-title">
         <div class="result-header">
           <div>
-            <h2 id="results-title">Session graph</h2>
+            <h2 id="results-title" data-i18n>Session graph</h2>
           </div>
-          <a id="download-svg" class="secondary-button download-link" download="promptzilla-dfg.svg" hidden>Download SVG <span aria-hidden="true">↗</span></a>
+          <a id="download-svg" class="secondary-button download-link" download="promptzilla-dfg.svg" hidden><span data-i18n>Download SVG</span> <span aria-hidden="true">↗</span></a>
         </div>
         <p id="result-summary" class="result-summary">Nodes show activity frequencies. Arrows connect consecutive activities.</p>
         <div id="result-statistics" class="result-statistics-host" hidden></div>
         <p id="feedback" class="feedback" role="status" aria-live="polite" aria-atomic="true">Ready to query sessions.</p>
 
-        <div id="comparison-view" class="comparison-view" role="region" tabindex="0" aria-label="Group comparison" aria-busy="false" hidden></div>
+        <div id="comparison-view" class="comparison-view" role="region" tabindex="0" aria-label="Group comparison" aria-busy="false" hidden data-i18n-attrs="aria-label"></div>
         <div id="normal-result-views" class="normal-result-views">
-          <div id="result-tabs" class="result-tabs" role="tablist" aria-label="Result view" hidden>
-            <button id="graph-tab" class="result-tab" type="button" role="tab" aria-selected="true" aria-controls="graph-tab-panel">Graph</button>
-            <button id="transitions-tab" class="result-tab" type="button" role="tab" aria-selected="false" aria-controls="transitions-tab-panel" tabindex="-1">Transitions</button>
-            <button id="activities-tab" class="result-tab" type="button" role="tab" aria-selected="false" aria-controls="activities-tab-panel" tabindex="-1">Activities</button>
+          <div id="result-tabs" class="result-tabs" role="tablist" aria-label="Result view" hidden data-i18n-attrs="aria-label">
+            <button id="graph-tab" class="result-tab" type="button" role="tab" aria-selected="true" aria-controls="graph-tab-panel" data-i18n>Graph</button>
+            <button id="transitions-tab" class="result-tab" type="button" role="tab" aria-selected="false" aria-controls="transitions-tab-panel" tabindex="-1" data-i18n>Transitions</button>
+            <button id="activities-tab" class="result-tab" type="button" role="tab" aria-selected="false" aria-controls="activities-tab-panel" tabindex="-1" data-i18n>Activities</button>
           </div>
           <div id="graph-tab-panel" class="result-view-panel result-graph-panel" role="tabpanel" aria-labelledby="graph-tab">
         <div id="graph-controls" class="graph-controls" hidden>
-          <div class="zoom-buttons" role="group" aria-label="Graph zoom">
-            <button id="zoom-out" class="zoom-button zoom-step" type="button" aria-label="Zoom out" aria-controls="graph-viewport" title="Zoom out">−</button>
-            <output id="zoom-level" class="zoom-level" aria-label="Graph zoom level" aria-live="polite" aria-atomic="true">100 %</output>
-            <button id="zoom-in" class="zoom-button zoom-step" type="button" aria-label="Zoom in" aria-controls="graph-viewport" title="Zoom in">+</button>
+          <div class="zoom-buttons" role="group" aria-label="Graph zoom" data-i18n-attrs="aria-label">
+            <button id="zoom-out" class="zoom-button zoom-step" type="button" aria-label="Zoom out" aria-controls="graph-viewport" title="Zoom out" data-i18n-attrs="aria-label title">−</button>
+            <output id="zoom-level" class="zoom-level" aria-label="Graph zoom level" aria-live="polite" aria-atomic="true" data-i18n-attrs="aria-label">100 %</output>
+            <button id="zoom-in" class="zoom-button zoom-step" type="button" aria-label="Zoom in" aria-controls="graph-viewport" title="Zoom in" data-i18n-attrs="aria-label title">+</button>
             <span class="zoom-divider" aria-hidden="true"></span>
-            <button id="zoom-fit" class="zoom-button" type="button" aria-controls="graph-viewport">Fit</button>
-            <button id="zoom-actual" class="zoom-button" type="button" aria-label="Reset zoom to 100 percent" aria-controls="graph-viewport">100 %</button>
+            <button id="zoom-fit" class="zoom-button" type="button" aria-controls="graph-viewport" data-i18n>Fit</button>
+            <button id="zoom-actual" class="zoom-button" type="button" aria-label="Reset zoom to 100 percent" aria-controls="graph-viewport" data-i18n-attrs="aria-label">100 %</button>
           </div>
-          <p id="graph-navigation-hint" class="graph-navigation-hint">Drag to pan. With the graph focused, use the arrow keys to pan and + or − to zoom.</p>
+          <p id="graph-navigation-hint" class="graph-navigation-hint" data-i18n>Drag to pan. With the graph focused, use the arrow keys to pan and + or − to zoom.</p>
           <button id="fullscreen-graph" class="secondary-button graph-fullscreen" type="button" aria-controls="graph-dialog" aria-expanded="false" hidden>
             <span class="graph-fullscreen-symbol" aria-hidden="true">⛶</span> <span id="fullscreen-label">Expand view</span>
           </button>
@@ -162,35 +169,35 @@
             </div>
             <h3 id="state-title">Generate a session graph</h3>
             <p id="state-description">Generate a graph for all sessions or narrow the selection with filters.</p>
-            <a id="empty-adjust-filters" class="secondary-button empty-action" href="#filters-title" hidden>Review filters <span aria-hidden="true">↑</span></a>
+            <a id="empty-adjust-filters" class="secondary-button empty-action" href="#filters-title" hidden><span data-i18n>Review filters</span> <span aria-hidden="true">↑</span></a>
           </div>
-          <div id="dfg-canvas" class="cytoscape-graph" role="region" aria-label="Interactive directly-follows graph" aria-describedby="graph-navigation-hint" hidden></div>
+          <div id="dfg-canvas" class="cytoscape-graph" role="region" aria-label="Interactive directly-follows graph" aria-describedby="graph-navigation-hint" hidden data-i18n-attrs="aria-label"></div>
         </div>
           </div>
           <div id="transitions-tab-panel" class="result-view-panel transitions-panel" role="tabpanel" aria-labelledby="transitions-tab" tabindex="0" hidden></div>
           <div id="activities-tab-panel" class="result-view-panel transitions-panel" role="tabpanel" aria-labelledby="activities-tab" tabindex="0" hidden></div>
         </div>
         <div class="result-footer">
-          <span><span class="legend-dot" aria-hidden="true"></span>Dashed arrows mark the first and last retained activity in each session.</span>
-          <span>Abandoned sessions are included.</span>
+          <span><span class="legend-dot" aria-hidden="true"></span><span data-i18n>Dashed arrows mark the first and last retained activity in each session.</span></span>
+          <span data-i18n>Abandoned sessions are included.</span>
         </div>
       </section>
       <dialog id="activity-filter" class="activity-dialog" aria-labelledby="activity-filter-title">
         <form method="dialog">
-          <h2 id="activity-filter-title">Exclude activities</h2>
-          <p>Excluded events are skipped inside each session before the graph is counted.</p>
+          <h2 id="activity-filter-title" data-i18n>Exclude activities</h2>
+          <p data-i18n>Excluded events are skipped inside each session before the graph is counted.</p>
           <p id="activity-filter-status" role="status"></p>
           <div id="activity-filter-options" class="activity-options"></div>
           <div class="activity-dialog-actions">
-            <button id="clear-activity-filter" class="text-button" type="button">Clear selection</button>
-            <button class="secondary-button" value="cancel">Cancel</button>
-            <button id="apply-activity-filter" class="primary-button" value="apply" disabled>Apply filter</button>
+            <button id="clear-activity-filter" class="text-button" type="button" data-i18n>Clear selection</button>
+            <button class="secondary-button" value="cancel" data-i18n>Cancel</button>
+            <button id="apply-activity-filter" class="primary-button" value="apply" disabled data-i18n>Apply filter</button>
           </div>
         </form>
       </dialog>
       <dialog id="graph-dialog" class="graph-dialog" aria-labelledby="results-title"></dialog>
     </main>
   </div>
-  <noscript><p class="noscript-message">Enable JavaScript to query sessions and display the graph.</p></noscript>
+  <noscript><p class="noscript-message" data-i18n>Enable JavaScript to query sessions and display the graph.</p></noscript>
 </body>
 </html>

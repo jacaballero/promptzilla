@@ -158,6 +158,10 @@ class AnalysisAPITests(unittest.TestCase):
         self.assertEqual(self.__class__.fetches, 1)
         self.assertEqual(results[1]["transitions"], [{"source": "Read question", "target": "Read question",
                                                      "frequency": 1, "cases": 1}])
+        spanish = self.result({"groups": ["a"], "granularity": "coarse", "language": "es"}, "format=graph")
+        self.assertEqual(spanish["summary"], results[1]["summary"])
+        self.assertEqual(spanish["activities"], [{**results[1]["activities"][0], "label": "Acceder pregunta"}])
+        self.assertEqual([node["label"] for node in spanish["graph"]["nodes"][:2]], ["Inicio", "Fin"])
         with urlopen(f"http://127.0.0.1:{self.port}/api/groups", timeout=5) as response:
             self.assertEqual(json.load(response)["groups"], [{"id": group, "label": group, "sets": ["set-" + group]}
                                                               for group in ("a", "b", "c")])
