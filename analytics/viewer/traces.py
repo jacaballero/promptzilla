@@ -1,7 +1,7 @@
 """Normalización conservadora de statements de Promptzilla para el visor.
 
-Reglas provisionales del MVP: una ``context.registration`` es un caso, las
-actividades son el par estable (verbo IRI, objeto IRI) y el inicio consultable
+Una ``context.registration`` es un caso, las actividades combinan verbo y
+objeto o tipo de objeto según la granularidad y el inicio consultable
 es el primer timestamp observado. Los tiempos se convierten a UTC; el orden
 es timestamp, seq y statement.id. No se usa ``stored`` como tiempo de acción.
 
@@ -17,8 +17,9 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
+from hashlib import sha256
 import json
 import re
 from typing import Any
@@ -28,6 +29,8 @@ EXTENSION_BASE = "https://promptzilla.uca.es/xapi/vocab/extensions/"
 GROUP_EXTENSION = EXTENSION_BASE + "group"
 SEQ_EXTENSION = EXTENSION_BASE + "seq"
 DEBUG_EXTENSION = EXTENSION_BASE + "debug"
+SET_EXTENSION = EXTENSION_BASE + "set"
+MODE_EXTENSION = EXTENSION_BASE + "mode"
 VOIDED_VERB = "http://adlnet.gov/expapi/verbs/voided"
 _GROUP_PATTERN = re.compile(r"[A-Za-z0-9_.-]{1,64}\Z")
 _SPANISH_VERBS = {
@@ -36,6 +39,16 @@ _SPANISH_VERBS = {
     "exited": "salió", "answered": "respondió", "asked": "preguntó",
     "failed": "falló", "downloaded": "descargó", "launched": "abrió",
     "received": "recibió", "blocked": "bloqueado", "evaluated": "evaluado",
+}
+_ENGLISH_TYPES = {
+    "serious-game": "game", "area": "scene", "non-player-character": "character",
+    "dialog-tree": "dialogue", "ai-tutor": "AI tutor", "prompt-evaluation": "prompt evaluation",
+}
+_SPANISH_TYPES = {
+    "serious-game": "juego", "area": "escena", "non-player-character": "personaje",
+    "dialog-tree": "diálogo", "menu": "menú", "question": "pregunta", "hotspot": "elemento",
+    "ai-tutor": "tutor IA", "prompt-evaluation": "evaluación de prompts", "report": "informe",
+    "survey": "encuesta",
 }
 
 
@@ -52,6 +65,7 @@ class Trace:
     group: str | None
     started_at: datetime
     events: tuple[Event, ...]
+    challenge_sets: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,6 +75,8 @@ class _Record:
     group: str | None
     sequence: int | None
     event: Event
+    challenge_set: str | None
+    source_activity: tuple[str, str, str | None]
 
 
 def _identifier(value: Any) -> str | None:
@@ -93,7 +109,7 @@ def _short(identifier: str) -> str:
     return identifier.rstrip("/").rsplit("/", 1)[-1] or identifier
 
 
-def _label(language_map: Any, fallback: str) -> str:
+def _label(language_map: Any, fallback: str, language: str) -> str:
     if not isinstance(language_map, Mapping):
         return fallback
     values = {
@@ -101,17 +117,17 @@ def _label(language_map: Any, fallback: str) -> str:
         for key, value in language_map.items()
         if isinstance(key, str) and isinstance(value, str) and value.strip()
     }
-    for language in ("es", "en"):
-        for preferred in (language, language + ("-es" if language == "es" else "-us")):
+    for locale in (language, "en" if language == "es" else "es"):
+        for preferred in (locale, locale + ("-es" if locale == "es" else "-us")):
             if preferred in values:
                 return values[preferred]
         for key in sorted(values):
-            if key.split("-", 1)[0] == language:
+            if key.split("-", 1)[0] == locale:
                 return values[key]
     return values[sorted(values)[0]] if values else fallback
 
 
-def _normalize(statement: Mapping[str, Any], case_id: str) -> _Record:
+def _normalize(statement: Mapping[str, Any], case_id: str, language: str, granularity: str) -> _Record:
     statement_id = _identifier(statement.get("id"))
     if statement_id is None:
         raise ValueError("Falta el identificador de statement.")
@@ -139,14 +155,34 @@ def _normalize(statement: Mapping[str, Any], case_id: str) -> _Record:
     if not isinstance(definition, Mapping):
         raise ValueError("Definición de actividad inválida.")
     # La identidad no depende de traducciones ni de concatenaciones ambiguas.
-    activity = json.dumps([verb_id, object_id], ensure_ascii=False, separators=(",", ":"))
-    verb_label = _label(verb.get("display"), _SPANISH_VERBS.get(_short(verb_id), _short(verb_id)))
-    object_label = _label(definition.get("name"), _short(object_id))
+    verb_name = _short(verb_id)
+    verb_fallback = _SPANISH_VERBS.get(verb_name, verb_name) if language == "es" else verb_name
+    verb_label = _label(verb.get("display"), verb_fallback, language)
+    object_label = _label(definition.get("name"), _short(object_id), language)
+    identity = [verb_id, object_id]
+    type_id = _identifier(definition.get("type"))
+    if granularity == "coarse" and type_id:
+        type_name = _short(type_id)
+        type_labels = _SPANISH_TYPES if language == "es" else _ENGLISH_TYPES
+        object_label = type_labels.get(type_name, type_name.replace("-", " "))
+        identity = ["coarse", verb_id, type_id]
+        result = statement.get("result")
+        mode_extensions = result.get("extensions") if isinstance(result, Mapping) else None
+        mode = mode_extensions.get(MODE_EXTENSION) if isinstance(mode_extensions, Mapping) else None
+        if type_name == "ai-tutor" and mode in ("direct", "socratic"):
+            identity.append(mode)
+            mode_label = {"direct": "directo", "socratic": "socrático"}[mode] if language == "es" else mode
+            object_label += f" ({mode_label})"
+    activity = json.dumps(identity, ensure_ascii=False, separators=(",", ":"))
     event = Event(activity, f"{verb_label} {object_label}", _timestamp(statement.get("timestamp")))
-    return _Record(statement_id, case_id, group, sequence, event)
+    challenge_set = _identifier(extensions.get(SET_EXTENSION))
+    if challenge_set and not _GROUP_PATTERN.fullmatch(challenge_set):
+        challenge_set = None
+    return _Record(statement_id, case_id, group, sequence, event, challenge_set, (verb_id, object_id, type_id))
 
 
-def build_traces(statements: Iterable[Mapping[str, Any]]) -> list[Trace]:
+def build_traces(statements: Iterable[Mapping[str, Any]], *, language: str = "es",
+                 granularity: str = "fine") -> list[Trace]:
     """Construye casos completos respecto a los statements recuperados.
 
     Solo se consideran interacciones de platform=Promptzilla con registration.
@@ -201,7 +237,7 @@ def build_traces(statements: Iterable[Mapping[str, Any]]) -> list[Trace]:
             invalid_cases.add(case_id)
             continue
         try:
-            record = _normalize(statement, case_id)
+            record = _normalize(statement, case_id, language, granularity)
         except (ValueError, TypeError, OverflowError):
             invalid_cases.add(case_id)
             continue
@@ -234,13 +270,39 @@ def build_traces(statements: Iterable[Mapping[str, Any]]) -> list[Trace]:
             record.statement_id,
         ))
         events = tuple(record.event for record in records)
-        traces.append(Trace(case_id, next(iter(groups), None), events[0].timestamp, events))
+        challenge_sets = tuple(sorted({record.challenge_set for record in records if record.challenge_set}))
+        traces.append(Trace(case_id, next(iter(groups), None), events[0].timestamp, events, challenge_sets))
     return sorted(traces, key=lambda trace: (trace.started_at, trace.case_id))
 
 
-def group_catalog(traces: Iterable[Trace]) -> list[dict[str, str]]:
+def group_catalog(traces: Iterable[Trace]) -> list[dict]:
     """Catálogo ordenado de grupos observados; no inventa un grupo para None."""
-    return [{"id": group, "label": group} for group in sorted({trace.group for trace in traces if trace.group is not None})]
+    sets_by_group = defaultdict(set)
+    for trace in traces:
+        if trace.group is not None:
+            sets_by_group[trace.group].update(trace.challenge_sets)
+    return [{"id": group, "label": group, **({"sets": sorted(sets)} if sets else {})}
+            for group, sets in sorted(sets_by_group.items())]
+
+
+def activity_id(activity: str) -> str:
+    """Clave compacta y estable para referenciar una actividad desde la API."""
+    return sha256(activity.encode("utf-8", errors="surrogatepass")).hexdigest()
+
+
+def exclude_activities(traces: list[Trace], excluded_ids: list[str]) -> list[Trace]:
+    """Proyecta el log de trabajo tras seleccionar las partidas originales."""
+    if not excluded_ids:
+        return traces
+    excluded = set(excluded_ids)
+    activities = {event.activity for trace in traces for event in trace.events}
+    dropped = {activity for activity in activities if activity_id(activity) in excluded}
+    filtered = []
+    for trace in traces:
+        events = tuple(event for event in trace.events if event.activity not in dropped)
+        if events:
+            filtered.append(replace(trace, events=events))
+    return filtered
 
 
 def select_traces(

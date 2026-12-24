@@ -1,28 +1,70 @@
 "use strict";
 
-const countFormat = new Intl.NumberFormat("es-ES");
+const countFormat = new Intl.NumberFormat("en");
 const summaryKeys = ["cases", "events", "activities", "total_transitions", "visible_transitions"];
 
 export function validateSummary(summary) {
   if (!summary || !summaryKeys.every(key => Number.isSafeInteger(summary[key]) && summary[key] >= 0) || summary.visible_transitions > summary.total_transitions) {
-    throw new Error("El servidor ha devuelto un resumen de partidas inválido.");
+    throw new Error("The server returned an invalid session summary.");
   }
   return Object.fromEntries(summaryKeys.map(key => [key, summary[key]]));
 }
 
 export function parseResultPayload(payload) {
-  if (!payload || !Array.isArray(payload.results) || !payload.results.length) throw new Error("El servidor no ha devuelto los resultados esperados.");
+  if (!payload || !Array.isArray(payload.results) || !payload.results.length) throw new Error("The server did not return the expected results.");
   return payload.results.map(result => {
-    if (!result || (result.group !== null && typeof result.group !== "string")) throw new Error("El grupo del resultado no tiene el formato esperado.");
+    if (!result || (result.group !== null && typeof result.group !== "string")) throw new Error("The server returned an invalid group.");
     const summary = validateSummary(result.summary);
-    if (summary.cases === 0 ? result.svg !== null : typeof result.svg !== "string" || !result.svg.trim()) throw new Error("El servidor no ha devuelto el SVG esperado para estas partidas.");
-    return { group: result.group, summary, svg: result.svg, transitions: validateTransitions(result.transitions, summary) };
+    if (summary.cases === 0 ? result.svg !== null : typeof result.svg !== "string" || !result.svg.trim()) throw new Error("The server did not return the expected SVG.");
+    const activities = validateActivities(result.activities);
+    if (activities.length !== summary.activities || activities.reduce((n, activity) => n + activity.frequency, 0) !== summary.events) {
+      throw new Error("Activity frequencies do not match the session summary.");
+    }
+    const graph = result.graph;
+    if (!Array.isArray(graph?.nodes) || !Array.isArray(graph?.edges)) throw new Error("The graph payload is missing.");
+    return { group: result.group, summary, svg: result.svg, graph, activities,
+      transitions: validateTransitions(result.transitions, summary) };
   });
 }
 
+export function validateActivities(activities) {
+  if (!Array.isArray(activities) || !activities.every(item => item && /^[0-9a-f]{64}$/.test(item.id)
+      && typeof item.label === "string" && Number.isSafeInteger(item.frequency) && item.frequency > 0)) {
+    throw new Error("The server returned an invalid activity list.");
+  }
+  return activities;
+}
+
+export function renderActivities(container, activities) {
+  const table = document.createElement("table");
+  table.className = "transition-table";
+  const caption = table.createCaption();
+  caption.textContent = "Activity frequencies in the filtered log";
+  const header = table.createTHead().insertRow();
+  for (const label of ["Activity", "Occurrences"]) {
+    const column = document.createElement("th");
+    column.scope = "col";
+    column.textContent = label;
+    header.append(column);
+  }
+  const body = table.createTBody();
+  for (const activity of activities) {
+    const row = body.insertRow();
+    row.insertCell().textContent = activity.label;
+    row.insertCell().textContent = countFormat.format(activity.frequency);
+  }
+  const scroller = document.createElement("div");
+  scroller.className = "transition-table-scroll";
+  scroller.tabIndex = 0;
+  scroller.setAttribute("role", "region");
+  scroller.setAttribute("aria-label", caption.textContent);
+  scroller.append(table);
+  container.replaceChildren(scroller);
+}
+
 const transitionViews = new WeakMap();
-const transitionCollator = new Intl.Collator("es", { numeric: true, sensitivity: "variant" });
-const coverageFormat = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 2 });
+const transitionCollator = new Intl.Collator("en", { numeric: true, sensitivity: "variant" });
+const coverageFormat = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
 
 function formatCoverage(cases, totalCases) {
   return coverageFormat.format(cases / totalCases * 100);
@@ -30,9 +72,9 @@ function formatCoverage(cases, totalCases) {
 
 export function validateTransitions(transitions, summary) {
   const counts = validateSummary(summary);
-  if (!Array.isArray(transitions) || transitions.length !== counts.visible_transitions) throw new Error("El servidor ha devuelto una lista de transiciones incoherente con el resumen.");
+  if (!Array.isArray(transitions) || transitions.length !== counts.visible_transitions) throw new Error("The transition list does not match the summary.");
   return transitions.map(row => {
-    if (!row || typeof row.source !== "string" || !row.source || typeof row.target !== "string" || !row.target || !Number.isSafeInteger(row.frequency) || row.frequency < 1 || !Number.isSafeInteger(row.cases) || row.cases < 1 || row.cases > counts.cases || row.cases > row.frequency) throw new Error("El servidor ha devuelto una transición inválida.");
+    if (!row || typeof row.source !== "string" || !row.source || typeof row.target !== "string" || !row.target || !Number.isSafeInteger(row.frequency) || row.frequency < 1 || !Number.isSafeInteger(row.cases) || row.cases < 1 || row.cases > counts.cases || row.cases > row.frequency) throw new Error("The server returned an invalid transition.");
     return { source: row.source, target: row.target, frequency: row.frequency, cases: row.cases };
   }).sort((a, b) => b.frequency - a.frequency || transitionCollator.compare(a.source, b.source) || transitionCollator.compare(a.target, b.target));
 }
@@ -47,9 +89,9 @@ function csvCell(value) {
 export function createCsvBlob(transitions, summary, { groupLabel = null, showCoverage = false } = {}) {
   const counts = validateSummary(summary);
   const rows = validateTransitions(transitions, counts);
-  const headers = ["Origen", "Destino", "Frecuencia"];
-  if (showCoverage) headers.push("Partidas", "Total de partidas", "Cobertura (%)");
-  if (groupLabel !== null) headers.unshift("Grupo");
+  const headers = ["Source", "Target", "Frequency"];
+  if (showCoverage) headers.push("Sessions", "Total sessions", "Coverage (%)");
+  if (groupLabel !== null) headers.unshift("Group");
   const records = rows.map(row => {
     const record = [row.source, row.target, row.frequency];
     if (showCoverage) record.push(row.cases, counts.cases, formatCoverage(row.cases, counts.cases));
@@ -60,13 +102,13 @@ export function createCsvBlob(transitions, summary, { groupLabel = null, showCov
   return new Blob([text], { type: "text/csv;charset=utf-8" });
 }
 
-export function renderTransitions(container, transitions, summary, { groupLabel = null, showCoverage = false, csvFilename = "promptzilla-transiciones.csv", downloadTarget = null } = {}) {
+export function renderTransitions(container, transitions, summary, { groupLabel = null, showCoverage = false, csvFilename = "promptzilla-transitions.csv", downloadTarget = null } = {}) {
   const counts = validateSummary(summary);
   const rows = validateTransitions(transitions, counts);
   transitionViews.get(container)?.destroy();
   const root = document.createElement("section");
   root.className = "transition-details";
-  const caption = groupLabel === null ? "Transiciones visibles" : `Transiciones visibles · ${groupLabel}`;
+  const caption = groupLabel === null ? "Visible transitions" : `Visible transitions · ${groupLabel}`;
   root.setAttribute("aria-label", caption);
   let csvUrl = null;
   let csvLink = null;
@@ -95,24 +137,24 @@ export function renderTransitions(container, transitions, summary, { groupLabel 
       toolbar.className = "transition-toolbar";
       root.append(toolbar);
     }
-    csvLink.textContent = "Descargar CSV";
-    csvLink.download = String(csvFilename).replace(/[<>:"/\\|?*\u0000-\u001F]/g, "_").slice(0, 180) || "promptzilla-transiciones.csv";
+    csvLink.textContent = "Download CSV";
+    csvLink.download = String(csvFilename).replace(/[<>:"/\\|?*\u0000-\u001F]/g, "_").slice(0, 180) || "promptzilla-transitions.csv";
     toolbar.append(csvLink);
     const help = document.createElement("p");
     help.className = "transition-help";
-    help.textContent = showCoverage ? "Las apariciones indican cuántas veces ocurrió la transición. El porcentaje cuenta las partidas que la incluyen." : "La frecuencia cuenta apariciones. La tabla y el CSV incluyen solo las transiciones visibles.";
+    help.textContent = showCoverage ? "Occurrences count every transition. Coverage counts the sessions that contain it." : "The table and CSV include transitions that meet the minimum frequency.";
     const scroller = document.createElement("div");
     scroller.className = "transition-table-scroll";
     scroller.tabIndex = 0;
     scroller.setAttribute("role", "region");
-    scroller.setAttribute("aria-label", `Tabla desplazable: ${caption}`);
+    scroller.setAttribute("aria-label", `Scrollable table: ${caption}`);
     const table = document.createElement("table");
     table.className = "transition-table";
     const tableCaption = document.createElement("caption");
     tableCaption.textContent = caption;
     const head = document.createElement("thead");
     const headRow = document.createElement("tr");
-    ["Origen", "Destino", showCoverage ? "Veces" : "Frecuencia", ...(showCoverage ? ["% de partidas"] : [])].forEach((label, index) => {
+    ["Source", "Target", showCoverage ? "Occurrences" : "Frequency", ...(showCoverage ? ["% of sessions"] : [])].forEach((label, index) => {
       const cell = document.createElement("th");
       cell.scope = "col";
       cell.textContent = label;
@@ -134,7 +176,7 @@ export function renderTransitions(container, transitions, summary, { groupLabel 
         if (index === 3) {
           cell.classList.add("transition-coverage");
           const detail = document.createElement("small");
-          detail.textContent = countFormat.format(row.cases) + " de " + countFormat.format(counts.cases);
+          detail.textContent = countFormat.format(row.cases) + " of " + countFormat.format(counts.cases);
           cell.append(detail);
         }
         tr.append(cell);
@@ -144,7 +186,7 @@ export function renderTransitions(container, transitions, summary, { groupLabel 
     table.append(tableCaption, head, body);
     scroller.append(table);
     root.append(help, scroller);
-    csvLink.title = "CSV UTF-8 con BOM, separado por punto y coma";
+    csvLink.title = "UTF-8 CSV with semicolon separators";
     csvUrl = URL.createObjectURL(createCsvBlob(rows, counts, { groupLabel, showCoverage }));
     csvLink.href = csvUrl;
   }
@@ -155,15 +197,15 @@ export function renderTransitions(container, transitions, summary, { groupLabel 
 
 export function describeSummary(summary) {
   const counts = validateSummary(summary);
-  return `${countFormat.format(counts.cases)} ${counts.cases === 1 ? "partida" : "partidas"}, ${countFormat.format(counts.events)} ${counts.events === 1 ? "evento" : "eventos"} y ${countFormat.format(counts.visible_transitions)} de ${countFormat.format(counts.total_transitions)} transiciones distintas visibles.`;
+  return `${countFormat.format(counts.cases)} ${counts.cases === 1 ? "session" : "sessions"}, ${countFormat.format(counts.events)} ${counts.events === 1 ? "event" : "events"} and ${countFormat.format(counts.visible_transitions)} of ${countFormat.format(counts.total_transitions)} distinct transitions visible.`;
 }
 
 export function resultStatus(result) {
   const summary = validateSummary(result.summary);
-  if (!summary.cases) return { kind: "empty", title: "No hay partidas para estos filtros", description: "Amplía el intervalo o consulta todas las asignaturas para encontrar partidas.", announcement: "Consulta completada sin partidas." };
-  if (!summary.total_transitions) return { kind: "isolated", title: "Partidas sin transiciones", description: "Estas partidas contienen actividades aisladas.", announcement: `Hay partidas sin sucesiones de acciones. ${describeSummary(summary)}` };
-  if (!summary.visible_transitions) return { kind: "filtered", title: "El umbral oculta todas las transiciones", description: "Baja la frecuencia mínima para volver a ver los recorridos. Las partidas siguen incluidas en el resumen.", announcement: `El umbral oculta todas las transiciones. ${describeSummary(summary)}` };
-  return { kind: "ready", title: "Grafo generado", description: "Las etiquetas conservan el número de apariciones de cada transición.", announcement: `Grafo generado. ${describeSummary(summary)}` };
+  if (!summary.cases) return { kind: "empty", title: "No sessions with retained events", description: "Adjust the dates, groups or excluded activities.", announcement: "Query returned no sessions." };
+  if (!summary.total_transitions) return { kind: "isolated", title: "No consecutive activities", description: "Each retained session contains a single activity.", announcement: `There are no consecutive activities. ${describeSummary(summary)}` };
+  if (!summary.visible_transitions) return { kind: "filtered", title: "The threshold hides all activity transitions", description: "Lower the minimum frequency to see activity transitions.", announcement: `The threshold hides all activity transitions. ${describeSummary(summary)}` };
+  return { kind: "ready", title: "Graph ready", description: "Edge labels show occurrence counts.", announcement: `Graph ready. ${describeSummary(summary)}` };
 }
 
 export function renderSummary(container, summary, { groupLabel = null, includeActivities = true } = {}) {
@@ -177,12 +219,12 @@ export function renderSummary(container, summary, { groupLabel = null, includeAc
   }
   const list = document.createElement("dl");
   list.className = "result-statistics";
-  list.setAttribute("aria-label", groupLabel === null ? "Resumen de las partidas seleccionadas" : `Resumen de ${groupLabel}`);
+  list.setAttribute("aria-label", groupLabel === null ? "Selected sessions summary" : `Summary for ${groupLabel}`);
   const metrics = [
-    { label: "Partidas", value: countFormat.format(counts.cases) },
-    { label: "Eventos", value: countFormat.format(counts.events) },
-    ...(includeActivities ? [{ label: "Actividades", value: countFormat.format(counts.activities) }] : []),
-    { label: "Transiciones visibles", value: `${countFormat.format(counts.visible_transitions)} de ${countFormat.format(counts.total_transitions)}`, description: `${countFormat.format(counts.visible_transitions)} de ${countFormat.format(counts.total_transitions)} pares dirigidos distintos de actividades` }
+    { label: "Sessions", value: countFormat.format(counts.cases) },
+    { label: "Events", value: countFormat.format(counts.events) },
+    ...(includeActivities ? [{ label: "Activities", value: countFormat.format(counts.activities) }] : []),
+    { label: "Visible transitions", value: `${countFormat.format(counts.visible_transitions)} of ${countFormat.format(counts.total_transitions)}`, description: `${countFormat.format(counts.visible_transitions)} of ${countFormat.format(counts.total_transitions)} distinct directed activity pairs` }
   ];
   metrics.forEach(metric => {
     const item = document.createElement("div");
@@ -192,7 +234,7 @@ export function renderSummary(container, summary, { groupLabel = null, includeAc
     const value = document.createElement("dd");
     value.textContent = metric.value;
     if (metric.description) {
-      label.title = "Pares distintos de acciones consecutivas. Las etiquetas del grafo indican sus apariciones.";
+      label.title = "Distinct pairs of consecutive activities. Edge labels show their occurrence counts.";
       value.setAttribute("aria-label", metric.description);
     }
     item.append(label, value);

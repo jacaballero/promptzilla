@@ -1,3 +1,8 @@
+FROM node:24-alpine AS viewer_assets
+WORKDIR /assets
+COPY viewer/package.json viewer/package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+
 FROM python:3.13-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 HOME=/tmp
@@ -8,6 +13,8 @@ WORKDIR /app
 COPY requirements.txt requirements-viewer.txt ./
 RUN pip install --no-cache-dir -r requirements-viewer.txt
 COPY viewer ./viewer
+COPY --from=viewer_assets /assets/node_modules/cytoscape/dist/cytoscape.esm.min.mjs \
+    /assets/node_modules/cytoscape/LICENSE ./viewer/static/vendor/
 COPY --from=game_assets /logos/promptzilla-lime.png /scenes/scene_class_room_night.png \
     /characters/promptzilla_idle_1.png /characters/promptzilla_idle_2.png \
     /characters/promptzilla_idle_3.png ./viewer/static/game/

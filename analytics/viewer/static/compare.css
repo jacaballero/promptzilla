@@ -1,4 +1,4 @@
-/* Comparación explícita: seleccionar dos grupos por sí solo sigue combinando. */
+/* Comparación explícita entre los grupos seleccionados. */
 .compare-mode { margin-top: 16px; padding: 13px 12px; border: 1px solid var(--line); border-radius: 8px; background: #f4edf9; }
 .compare-mode-label { display: flex; align-items: flex-start; gap: 10px; color: var(--purple-dark); font-size: .79rem; font-weight: 650; line-height: 1.5; cursor: pointer; }
 .compare-mode-label input { flex: 0 0 auto; width: 16px; height: 16px; margin: 3px 0 0; accent-color: var(--purple); }
@@ -9,17 +9,12 @@
 .comparison-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); align-items: start; gap: 16px; }
 .comparison-card { min-width: 0; padding: 17px 15px; border: 1px solid var(--line); border-top: 3px solid var(--purple); border-radius: 9px; background: #fff; }
 .comparison-card:nth-child(2) { border-top-color: #7d982f; }
-.comparison-card-header { display: flex; flex-direction: column; gap: 4px; min-width: 0; margin-bottom: 14px; }
-.comparison-title { margin: 0; color: var(--plum-900); font-size: 1rem; line-height: 1.4; overflow-wrap: anywhere; }
-.comparison-group-id { color: var(--muted); font-size: .71rem; overflow-wrap: anywhere; }
+.comparison-title { margin: 0 0 12px; color: var(--plum-900); font-size: 1rem; line-height: 1.4; overflow-wrap: anywhere; }
 .comparison-summary { min-width: 0; }
 .comparison-summary .result-statistics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
 .comparison-summary .summary-metric { min-width: 0; }
 .comparison-side-message { margin: 12px 0; padding: 10px; border: 1px solid #e1d5eb; border-radius: 6px; background: #f8f4fc; color: #675173; font-size: .74rem; line-height: 1.55; }
-.comparison-preview { display: flex; align-items: center; justify-content: center; min-height: 175px; height: 180px; padding: 12px; border: 1px solid #ece5f2; border-radius: 6px; background: #fbf9fd; }
-.comparison-image { display: block; width: 100%; height: 100%; min-width: 0; object-fit: contain; }
-.comparison-image-status { max-width: 270px; margin: 0; color: var(--muted); font-size: .77rem; line-height: 1.6; text-align: center; }
-.comparison-image-status.is-error { color: #923d32; }
+.comparison-preview { min-height: 220px; height: 260px; margin-top: 12px; border: 1px solid #ece5f2; border-radius: 6px; background: #fbf9fd; }
 .comparison-card-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
 .comparison-card-actions:empty { display: none; }
 .compare-inspect-button { font-size: .72rem; }
@@ -40,10 +35,7 @@ body:has(.compare-inspect[open]) { overflow: hidden; }
 .compare-inspect-header h2 { min-width: 0; margin: 0; font-size: 1rem; line-height: 1.5; overflow-wrap: anywhere; }
 .compare-inspect-header button { flex: 0 0 auto; }
 .compare-inspect-controls { display: flex; align-items: center; flex: 0 0 auto; flex-wrap: wrap; gap: 7px; padding: 11px 20px; border-bottom: 1px solid var(--line); background: #faf7fd; }
-.compare-inspect-hint { flex: 1 1 260px; margin: 0 0 0 8px; color: var(--muted); font-size: .72rem; line-height: 1.5; }
-.compare-inspect-viewport { flex: 1 1 0; min-height: 0; overflow: auto; padding: 20px; background: #fff; overscroll-behavior: contain; }
-.compare-inspect-canvas { display: flex; align-items: center; justify-content: center; width: max-content; min-width: 100%; min-height: 100%; }
-.compare-inspect-image { display: block; flex: 0 0 auto; max-width: none; user-select: none; -webkit-user-drag: none; }
+.compare-inspect-viewport { flex: 1 1 0; min-height: 0; padding: 0; background: #fff; }
 .compare-inspect-viewport:focus-visible { outline-offset: -4px; }
 @media (max-width: 800px) { .comparison-view { flex: 0 0 auto; overflow: visible; } .comparison-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 520px) {
@@ -53,7 +45,6 @@ body:has(.compare-inspect[open]) { overflow: hidden; }
   .compare-inspect { width: 100%; height: 100dvh; max-width: 100%; max-height: 100dvh; border: 0; border-radius: 0; }
   .compare-inspect-header, .compare-inspect-controls { padding-inline: 14px; }
   .compare-inspect-header { gap: 10px; }
-  .compare-inspect-hint { flex-basis: 100%; margin: 4px 0 0; }
 }
 @media (forced-colors: active) {
   .compare-mode, .comparison-card, .comparison-preview, .comparison-side-message, .compare-inspect { border-color: CanvasText; background: Canvas; color: CanvasText; }

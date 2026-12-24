@@ -123,13 +123,19 @@ button:disabled { cursor: default; opacity: .48; }
 .zoom-divider { width: 1px; align-self: stretch; margin: 5px 4px; background: #ded2e9; }
 .graph-navigation-hint { flex: 1 1 200px; min-width: 0; max-width: none; margin: 0; color: #766581; font-size: .72rem; line-height: 1.55; }
 .graph-viewport { flex: 1 1 0; height: auto; min-height: 0; max-height: none; overflow: auto; padding: 28px; background-color: #fff; background-image: radial-gradient(rgba(101, 69, 131, .075) .65px, transparent .65px); background-size: 22px 22px; scrollbar-color: #c7b9d5 #f7f4fb; }
-.graph-viewport.has-graph { overscroll-behavior: contain; }
-.graph-viewport.has-graph.is-pan-enabled { cursor: grab; }
-.graph-viewport.has-graph.is-panning { cursor: grabbing; user-select: none; }
-.graph-canvas { display: flex; align-items: center; justify-content: center; width: max-content; min-width: 100%; min-height: 100%; }
-.dfg-image { display: block; max-width: none; height: auto; margin: 0 auto; }
-.graph-canvas .dfg-image { flex: 0 0 auto; margin: 0; pointer-events: none; user-select: none; -webkit-user-drag: none; }
-.graph-canvas.is-entering { animation: graph-arrive 240ms ease-out both; }
+.graph-viewport:has(.cytoscape-graph:not([hidden])) { padding: 0; overflow: hidden; }
+.graph-viewport > .cytoscape-graph { width: 100%; height: 100%; min-height: 300px; }
+.cytoscape-graph { position: relative; overflow: hidden; cursor: grab; }
+.cytoscape-graph:active { cursor: grabbing; }
+.cytoscape-graph:focus-visible { outline-offset: -4px; }
+.filter-fields select { width: 100%; padding: 9px; border: 1px solid var(--line); border-radius: 6px; background: white; color: var(--plum-900); font: inherit; }
+.activity-filter-field { margin-top: 16px; }
+.activity-dialog { width: min(560px, 94vw); max-height: 90dvh; padding: 20px; border: 1px solid var(--line); border-radius: 10px; color: var(--plum-900); }
+.activity-dialog h2 { margin: 0; }
+.activity-dialog p { font-size: .85rem; }
+.activity-dialog::backdrop { background: rgba(24, 12, 41, .8); }
+.activity-options { max-height: min(45dvh, 360px); overflow: auto; overscroll-behavior: contain; }
+.activity-dialog-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .result-footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 20px; padding: 14px 25px; border-top: 1px solid var(--workspace-divider); background: #fbf8fd; color: #706078; font-size: .73rem; line-height: 1.6; }
 .legend-dot { display: inline-block; width: 7px; height: 7px; margin-right: 7px; border: 1px solid #76518f; border-radius: 50%; background: #a38ab6; vertical-align: middle; }
 
@@ -167,7 +173,6 @@ button:disabled { cursor: default; opacity: .48; }
   38% { box-shadow: 0 0 0 6px rgba(196, 243, 75, .16); }
   64% { box-shadow: 0 0 0 9px rgba(196, 243, 75, 0); }
 }
-@keyframes graph-arrive { from { opacity: .15; } to { opacity: 1; } }
 @keyframes filter-checkbox-confirm {
   0% { transform: scale(.86); }
   60% { transform: scale(1.12); }
@@ -319,6 +324,7 @@ body:has(.graph-dialog[open]) { overflow: hidden; }
 .result-view-panel { flex: 1 1 0; min-height: 0; }
 .result-graph-panel { display: flex; flex-direction: column; overflow: hidden; }
 .transitions-panel { padding: 18px 26px; overflow: hidden; background: #fff; }
+#activities-tab-panel:not([hidden]) { display: flex; flex-direction: column; }
 .transition-details { display: flex; flex-direction: column; min-height: 0; height: 100%; }
 .transition-toolbar { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 12px; flex: 0 0 auto; }
 .transition-csv { flex: 0 0 auto; }

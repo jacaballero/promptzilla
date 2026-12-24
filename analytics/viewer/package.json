@@ -1,0 +1,7 @@
+{
+  "name": "promptzilla-dfg-viewer",
+  "private": true,
+  "dependencies": {
+    "cytoscape": "3.35.1"
+  }
+}

@@ -106,6 +106,77 @@ class AnalysisAPITests(unittest.TestCase):
         self.assertEqual(headers["X-Content-Type-Options"], "nosniff")
         return json.loads(raw)["results"][0]
 
+    def test_activity_filter_projects_each_selected_log_before_counting(self):
+        self.__class__.statements = (game(1, "a", "ABCABA") + game(2, "a", "B")
+                                     + game(3, "b", "BDA") + game(4, "c", "C"))
+        body = {"groups": ["a", "b"], "threshold": 2}
+        status, _, catalogue = self.request(body, "format=activities")
+        self.assertEqual(status, 200)
+        activities = {item["label"]: item for item in json.loads(catalogue)["activities"]}
+        self.assertEqual(activities["Acceder B"]["frequency"], 4)
+        body["exclude_activities"] = [activities["Acceder B"]["id"]]
+        result = self.result(body, "format=graph")
+        self.assertEqual(result["summary"], {"cases": 2, "events": 6, "activities": 3,
+                                             "total_transitions": 4, "visible_transitions": 0})
+        self.assertEqual(result["transitions"], [])
+        self.assertEqual({row["label"]: row["frequency"] for row in result["activities"]},
+                         {"Acceder A": 4, "Acceder C": 1, "Acceder D": 1})
+        graph = result["graph"]
+        labels = {node["id"]: node["label"] for node in graph["nodes"]}
+        self.assertEqual({(labels[edge["source"]], labels[edge["target"]], edge["frequency"])
+                          for edge in graph["edges"]},
+                         {("Start", "Acceder A", 1), ("Start", "Acceder D", 1), ("Acceder A", "End", 2)})
+        self.assertEqual(edge_frequencies(result["svg"]), [1, 1, 2])
+        visible = self.result({**body, "threshold": 1}, "format=graph")
+        self.assertEqual({(row["source"], row["target"], row["frequency"]) for row in visible["transitions"]},
+                         {("Acceder A", "Acceder C", 1), ("Acceder C", "Acceder A", 1),
+                          ("Acceder A", "Acceder A", 1), ("Acceder D", "Acceder A", 1)})
+        unfiltered = self.result({"groups": ["a"]}, "format=graph")
+        self.assertIn("Acceder B", {row["label"] for row in unfiltered["activities"]})
+
+    def test_coarse_activities_use_type_and_english_across_question_sets(self):
+        statements = game(1, "a", "AB") + game(2, "b", "D") + game(3, "c", "E")
+        for statement in statements:
+            definition = statement["object"]["definition"]
+            definition["type"] = "https://example.test/types/question"
+            definition["name"]["en-US"] = f"Question {definition['name']['es']}"
+            statement["verb"]["display"]["en-US"] = "Read"
+            group = statement["context"]["extensions"][GROUP_IRI]
+            statement["context"]["extensions"][GROUP_IRI.replace("/group", "/set")] = "set-" + group
+        self.__class__.statements = statements
+        fine = self.result({}, "format=graph")
+        self.assertEqual({row["label"] for row in fine["activities"]},
+                         {"Read Question A", "Read Question B", "Read Question D", "Read Question E"})
+        self.__class__.fetches = 0
+        status, _, raw = self.request({"groups": ["b", "a", "c"], "granularity": "coarse"}, "format=graph&compare=true")
+        self.assertEqual(status, 200)
+        results = json.loads(raw)["results"]
+        self.assertEqual([result["group"] for result in results], ["b", "a", "c"])
+        self.assertEqual([result["activities"][0]["frequency"] for result in results], [1, 2, 1])
+        self.assertEqual({result["activities"][0]["label"] for result in results}, {"Read question"})
+        self.assertEqual(len({result["activities"][0]["id"] for result in results}), 1)
+        self.assertEqual(self.__class__.fetches, 1)
+        self.assertEqual(results[1]["transitions"], [{"source": "Read question", "target": "Read question",
+                                                     "frequency": 1, "cases": 1}])
+        with urlopen(f"http://127.0.0.1:{self.port}/api/groups", timeout=5) as response:
+            self.assertEqual(json.load(response)["groups"], [{"id": group, "label": group, "sets": ["set-" + group]}
+                                                              for group in ("a", "b", "c")])
+
+    def test_exclusion_keeps_original_time_selection_and_handles_empty_log(self):
+        self.__class__.statements = game(1, "a", "AB")
+        status, _, raw = self.request({}, "format=activities")
+        self.assertEqual(status, 200)
+        identifiers = {item["label"]: item["id"] for item in json.loads(raw)["activities"]}
+        body = {"end": (NOW + timedelta(seconds=1)).isoformat(), "exclude_activities": [identifiers["Acceder A"]]}
+        result = self.result(body, "format=graph")
+        self.assertEqual(result["summary"]["events"], 1)
+        self.assertEqual([item["label"] for item in result["activities"]], ["Acceder B"])
+        body["exclude_activities"].append(identifiers["Acceder B"])
+        empty = self.result(body, "format=graph")
+        self.assertEqual(empty["summary"], ZERO_SUMMARY)
+        self.assertEqual(empty["graph"], {"nodes": [], "edges": []})
+        self.assertIsNone(empty["svg"])
+
     def test_summary_counts_distinct_pairs_and_keeps_svg_weights(self):
         self.__class__.statements = game(1, "a", "ABAB") + game(2, "a", "ACB")
         result = self.result({"groups": ["a"], "threshold": 2})
